@@ -1,0 +1,211 @@
+{
+  "name": "AI Idea Scout 3: Decision and feedback",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "scout-decision",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "09d346a9-a07a-4089-ae00-ff56bc2de363",
+      "name": "Decision link clicked",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "7efcb876-e0e2-46ed-8a94-7bb5ccd3b4e3"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ---- Setting: must match DECISION_TOKEN in workflow 2 ----\nconst DECISION_TOKEN = 'change-me-to-a-long-random-string';\n// ----------------------------------------------------------\n\nconst q = $input.first().json.query || {};\nconst STATUS = { poc: 'PoC', later: 'Later', rejected: 'Rejected' };\n\nif (q.token !== DECISION_TOKEN) throw new Error('Invalid or missing token. This link was not created by the weekly digest.');\nif (!STATUS[q.decision]) throw new Error(`Unknown decision \"${q.decision}\". Use poc, later or rejected.`);\nif (!q.page) throw new Error('Missing idea page ID.');\n\nreturn [{ json: { pageId: q.page, decision: q.decision, status: STATUS[q.decision] } }];\n"
+      },
+      "id": "50b4a249-f716-4a29-8d78-ecbf977d9dc3",
+      "name": "Check decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.notion.com/v1/pages/{{ $json.pageId }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "notionApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"properties\": { \"Status\": { \"select\": { \"name\": \"{{ $json.status }}\" } } } }",
+        "options": {}
+      },
+      "id": "7b791366-90ab-4214-a707-3bafea173a98",
+      "name": "Update status in Notion",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "get",
+        "pageId": {
+          "__rl": true,
+          "value": "={{ $('Check decision').first().json.pageId }}",
+          "mode": "id"
+        },
+        "simple": true
+      },
+      "id": "1606c9ae-ae80-49ea-b78d-3be162ee7175",
+      "name": "Get idea details",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $input.first().json;\nconst { status } = $('Check decision').first().json;\n\nconst first = (obj, keys) => {\n  for (const k of keys) if (obj[k] !== undefined && obj[k] !== null && obj[k] !== '') return obj[k];\n  return undefined;\n};\nconst ideaId = (v) => {\n  if (v === undefined || v === null) return '';\n  if (typeof v === 'object') return `${v.prefix ? v.prefix + '-' : ''}${v.number ?? ''}`;\n  return String(v);\n};\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n\nconst id = ideaId(first(p, ['property_id']));\nconst title = first(p, ['name', 'property_idea']) || 'your idea';\nconst fullName = first(p, ['property_submitted_by']) || '';\nconst firstName = fullName.split(' ')[0] || 'there';\nconst to = first(p, ['property_contact_email']);\nif (!to) throw new Error(`Idea ${id} has no contact email, so the submitter cannot be notified.`);\n\nconst TEXT = {\n  PoC: 'Good news: the AI Adoption Hub has selected your idea for a proof of concept. Someone from the team will contact you within the next two weeks to look at the task with you in more detail.',\n  Later: 'The AI Adoption Hub has reviewed your idea and added it to the list for a later phase. It is not forgotten. We will contact you when it is picked up.',\n  Rejected: 'The AI Adoption Hub has reviewed your idea and decided not to take it forward for now. This usually happens when the effort or risk is high compared to the time it would save. Thank you for submitting it, and please keep the ideas coming.',\n};\n\nconst html = `<div style=\"font-family:Arial,sans-serif;font-size:14px;color:#222\">\n<p>Hi ${esc(firstName)},</p>\n<p>here is an update on your idea <b>${esc(id)}: ${esc(title)}</b>.</p>\n<p>${TEXT[status]}</p>\n<p>Best regards,<br>AI Adoption Hub</p>\n</div>`;\n\nreturn [{ json: { to, subject: `Update on your AI idea ${id}`, html, ideaId: id, title, status, firstName } }];\n"
+      },
+      "id": "f1cb20f4-432d-4a23-88c8-90d8fcc6130e",
+      "name": "Write update to submitter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b4cec503-2d6e-4d52-be5f-f5f06d6ecea2",
+      "name": "Email submitter",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "=<html><body style=\"font-family:Arial,sans-serif;padding:40px\"><h2>Decision saved</h2><p>{{ $('Write update to submitter').first().json.ideaId }} ({{ $('Write update to submitter').first().json.title }}) is now: <b>{{ $('Write update to submitter').first().json.status }}</b>.</p><p>{{ $('Write update to submitter').first().json.firstName }} has been notified by email. You can close this tab.</p></body></html>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "id": "5ff73c85-df69-4c17-aef5-1ed2bf252323",
+      "name": "Show confirmation",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Decision link clicked": {
+      "main": [
+        [
+          {
+            "node": "Check decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check decision": {
+      "main": [
+        [
+          {
+            "node": "Update status in Notion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update status in Notion": {
+      "main": [
+        [
+          {
+            "node": "Get idea details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get idea details": {
+      "main": [
+        [
+          {
+            "node": "Write update to submitter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write update to submitter": {
+      "main": [
+        [
+          {
+            "node": "Email submitter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email submitter": {
+      "main": [
+        [
+          {
+            "node": "Show confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

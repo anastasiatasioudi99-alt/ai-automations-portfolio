@@ -1,0 +1,180 @@
+{
+  "name": "AI Idea Scout 2: Weekly digest",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "92ce6f69-1fb7-421e-8066-e414f0176ab8",
+      "name": "Every Monday at 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "42634631c8878159a79ee48fb5197c7c",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "simple": true,
+        "options": {}
+      },
+      "id": "a1950076-c5b0-4870-8d53-2a9c2a02e1b5",
+      "name": "Get all ideas",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        0
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// ---- Settings: change these three values ----\nconst HUB_LEAD_EMAIL = 'you@example.com';\nconst N8N_BASE_URL = 'http://localhost:5678';            // where workflow 3 runs\nconst DECISION_TOKEN = 'change-me-to-a-long-random-string'; // must match workflow 3\n// ---------------------------------------------\n\nconst OPEN_STATUSES = ['New', 'Under review'];\nconst WEEK_AGO = Date.now() - 7 * 24 * 60 * 60 * 1000;\n\nconst first = (obj, keys) => {\n  for (const k of keys) if (obj[k] !== undefined && obj[k] !== null && obj[k] !== '') return obj[k];\n  return undefined;\n};\nconst ideaId = (v) => {\n  if (v === undefined || v === null) return '';\n  if (typeof v === 'object') return `${v.prefix ? v.prefix + '-' : ''}${v.number ?? ''}`;\n  return String(v);\n};\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\n\nconst ideas = $input.all()\n  .map((i) => i.json)\n  .filter((p) => p && p.id)\n  .map((p) => ({\n    pageId: p.id,\n    url: p.url,\n    id: ideaId(first(p, ['property_id'])),\n    title: first(p, ['name', 'property_idea']) || '(untitled)',\n    department: first(p, ['property_department']) || '',\n    status: first(p, ['property_status']) || '',\n    hoursPerYear: Math.round(Number(first(p, ['property_hours_per_year']) || 0)),\n    priority: Number(first(p, ['property_priority']) || 0),\n    risk: first(p, ['property_risk_level']) || '',\n    problem: first(p, ['property_problem_description']) || '',\n    submittedOn: first(p, ['property_submitted_on']) || '',\n  }));\n\nconst open = ideas.filter((i) => OPEN_STATUSES.includes(i.status));\nconst newThisWeek = ideas.filter((i) => i.submittedOn && new Date(i.submittedOn).getTime() >= WEEK_AGO).length;\nconst top5 = [...open].sort((a, b) => b.priority - a.priority).slice(0, 5);\n\nconst decisionLink = (idea, decision, label) =>\n  `<a href=\"${N8N_BASE_URL}/webhook/scout-decision?page=${encodeURIComponent(idea.pageId)}&decision=${decision}&token=${encodeURIComponent(DECISION_TOKEN)}\">${label}</a>`;\n\nconst th = 'style=\"text-align:left;padding:8px;border-bottom:2px solid #ddd;font-size:13px\"';\nconst td = 'style=\"padding:8px;border-bottom:1px solid #eee;font-size:13px;vertical-align:top\"';\n\nconst rows = top5.map((i) => `\n<tr>\n  <td ${td}><a href=\"${esc(i.url)}\">${esc(i.id)}</a></td>\n  <td ${td}><b>${esc(i.title)}</b><br><span style=\"color:#666\">${esc(i.department)}: ${esc(i.problem)}</span></td>\n  <td ${td}>${i.hoursPerYear.toLocaleString('en-US')}</td>\n  <td ${td}>${esc(i.risk)}</td>\n  <td ${td}><b>${i.priority.toFixed(1)}</b></td>\n  <td ${td}>${decisionLink(i, 'poc', 'PoC')} | ${decisionLink(i, 'later', 'Later')} | ${decisionLink(i, 'rejected', 'Reject')}</td>\n</tr>`).join('');\n\nconst tableHtml = top5.length === 0\n  ? '<p>No open ideas in the backlog this week.</p>'\n  : `<table style=\"border-collapse:collapse;width:100%\">\n<tr><th ${th}>ID</th><th ${th}>Idea</th><th ${th}>Hours/year</th><th ${th}>Risk</th><th ${th}>Priority</th><th ${th}>Decision</th></tr>\n${rows}\n</table>`;\n\nreturn [{\n  json: {\n    hubLeadEmail: HUB_LEAD_EMAIL,\n    newThisWeek,\n    openCount: open.length,\n    top5: top5.map(({ id, title, department, hoursPerYear, risk, priority }) => ({ id, title, department, hoursPerYear, risk, priority })),\n    tableHtml,\n  },\n}];\n"
+      },
+      "id": "d6df4bb5-5a13-4540-ac56-d4a161a7f221",
+      "name": "Pick top 5 ideas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You write the opening paragraph of a weekly email to the head of the AI Adoption Hub.\n\nFacts for this week (JSON):\n{{ JSON.stringify({ newThisWeek: $json.newThisWeek, openCount: $json.openCount, top5: $json.top5 }) }}\n\nWrite 2 to 3 plain sentences, no greeting and no sign-off:\n- how many new ideas came in this week and how many are open in total\n- which idea stands out and why (use only the hours per year, priority and risk from the data)\n- if any top idea has High risk, say it needs a governance check before a PoC\nUse only numbers from the data. Do not invent anything. If there are no open ideas, say so in one sentence."
+      },
+      "id": "878fe944-cef0-407d-8658-078dea080d6d",
+      "name": "Write intro",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "8edfba67-a029-4615-9302-4dbde720e176",
+      "name": "OpenAI chat model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Pick top 5 ideas').first().json.hubLeadEmail }}",
+        "subject": "=AI idea digest: {{ $('Pick top 5 ideas').first().json.newThisWeek }} new, top 5 open ideas",
+        "emailType": "html",
+        "message": "=<div style=\"font-family:Arial,sans-serif;font-size:14px;color:#222\"><p>Hi,</p><p>{{ $json.text }}</p>{{ $('Pick top 5 ideas').first().json.tableHtml }}<p style=\"color:#666;font-size:12px\">Priority = average of value and feasibility score, minus 0.6 for medium and 2 for high risk. Click a decision to update the backlog and notify the employee automatically.</p><p>AI Idea Scout</p></div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "fc85161b-35db-42bc-bce8-09ebdf64cc7a",
+      "name": "Email Hub lead",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        960,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every Monday at 8:00": {
+      "main": [
+        [
+          {
+            "node": "Get all ideas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get all ideas": {
+      "main": [
+        [
+          {
+            "node": "Pick top 5 ideas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick top 5 ideas": {
+      "main": [
+        [
+          {
+            "node": "Write intro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI chat model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write intro",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write intro": {
+      "main": [
+        [
+          {
+            "node": "Email Hub lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

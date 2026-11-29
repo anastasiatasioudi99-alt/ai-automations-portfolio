@@ -1,0 +1,53 @@
+# Anastasia Tasioudi – AI Agents & Automations portfolio
+
+I am currently following the **AI Agents & Automations** course at **WBS Coding School**. This repository contains my portfolio page and the n8n workflows I have built so far during the course.
+
+**Live portfolio:** https://anastasia-tas-ai-portfolio.netlify.app
+
+**Contact:** [anastasiatasioudi99@gmail.com](mailto:anastasiatasioudi99@gmail.com) · [LinkedIn](https://www.linkedin.com/in/anastasia-tasioudi-5a9948225/)
+
+---
+
+## Projects
+
+### 1. Onboarding Buddy
+New employees ask the same questions again and again, and the answers are buried in the company wiki.
+An AI chat assistant answers new hires' questions **only from the company wiki** (Confluence), always with a link to the source page. If the wiki has no answer, it offers to open a **Jira ticket** for the right team and logs the gap in **Notion**. A separate error workflow sends an alert email if anything fails.
+
+**Tools:** n8n, OpenAI, Confluence, Jira Service Management, Notion, Gmail
+**Workflows:** [`workflows/onboarding-buddy`](workflows/onboarding-buddy)
+
+### 2. AI Idea Scout
+Every department has repetitive tasks that AI could take over, but nobody collects or compares them.
+A chat assistant **interviews employees** about time-consuming tasks. Each idea is **scored automatically** in a Notion backlog (time saved, feasibility, risk). Every Monday the AI team gets a **top-5 email** and decides with one click: build a proof of concept (PoC), look at it later, or reject it. The employee is informed automatically.
+
+**Tools:** n8n, OpenAI, Notion, Gmail
+**Workflows:** [`workflows/ai-idea-scout`](workflows/ai-idea-scout)
+
+### 3. Marketing Content Organizer
+Marketing ideas arrive every week by email as short notes, long emails or links, and they get lost or sent twice.
+Four workflows collect every idea from a shared inbox, let **AI turn it into a structured entry**, check for duplicates, store everything in **Google Sheets**, handle errors and send a **weekly summary** to the Head of Marketing.
+
+**Tools:** n8n, OpenAI, Gmail, Google Sheets
+**Workflows:** [`workflows/marketing-content-organizer`](workflows/marketing-content-organizer)
+
+---
+
+## Repository structure
+
+```
+index.html                         the portfolio page (one file, screenshots included)
+workflows/
+  onboarding-buddy/                chat + wiki workflow, error alert workflow, prompt, README
+  ai-idea-scout/                   intake chat, weekly digest, decision workflow, prompt, README
+  marketing-content-organizer/     workflows 01–04, README
+```
+
+## How to try a workflow
+
+1. In n8n, create a new workflow and choose **⋯ → Import from file**.
+2. Select one of the `.json` files.
+3. Add your own credentials (OpenAI, Notion, Atlassian, Google). **No credentials or API keys are included in this repository.**
+4. Follow the setup steps in the README of each project folder.
+
+All companies in these projects (Meridian Group, Train Today) are fictional, and all people and email addresses in the test data are made up.
