@@ -4,12 +4,12 @@ Four n8n workflows for the fictional company **Train Today**. Colleagues send ma
 
 ## The four workflows
 
-| File | Name | What it does |
+| Workflow | Role | What it does |
 |---|---|---|
-| `01_Marketing_Content_Organizer_main.json` | The front door | Checks the ideas inbox, reads text, PDF/TXT attachments, images and linked pages, and lets AI turn each message into structured ideas (title, topic, audience, channel, format, priority). |
-| `02_Store_idea.json` | The filing clerk | Compares each new idea with the existing list (AI duplicate check) and saves it to Google Sheets. |
-| `03_Error_handler.json` | The safety net | Logs technical errors and rejected emails in the *Errors* tab, replies to the sender and alerts me. |
-| `04_Weekly_summary.json` | The Monday report | Every Monday at 07:30, AI summarises last week's ideas, channels and recurring themes in an email to the Head of Marketing. |
+| 01 Marketing Content Organizer (main) | The front door | Checks the ideas inbox, reads text, PDF/TXT attachments, images and linked pages, and lets AI turn each message into structured ideas (title, topic, audience, channel, format, priority). |
+| 02 Store idea | The filing clerk | Compares each new idea with the existing list (AI duplicate check) and saves it to Google Sheets. |
+| 03 Error handler | The safety net | Logs technical errors and rejected emails in the *Errors* tab, replies to the sender and alerts me. |
+| 04 Weekly summary | The Monday report | Every Monday at 07:30, AI summarises last week's ideas, channels and recurring themes in an email to the Head of Marketing. |
 
 ## Design choices
 - **AI only where needed:** fixed rules do everything else, which keeps the system predictable and cheap.
