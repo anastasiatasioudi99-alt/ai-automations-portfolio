@@ -1,0 +1,318 @@
+{
+  "name": "03 Error handler",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 03 Error handler\nTwo entry points:\n- **Error Trigger**: technical failures (set this workflow as *Error workflow* in the main workflow settings; fires only for active/production runs).\n- **Rejected idea received**: empty, unsupported or non-idea emails sent by the main workflow.\n\n**After import:** select your spreadsheet, Gmail credentials and replace YOUR_EMAIL@example.com.",
+        "height": 260,
+        "width": 520,
+        "color": 3
+      },
+      "id": "2095eca6-2d94-421c-8182-baff5e55c9a1",
+      "name": "Setup notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -400
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "6f5a13ec-fd2b-4601-8711-07574088c0af",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "a0abb1a6-a6d0-4670-af12-dd563ba25830",
+      "name": "Rejected idea received",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Technical failure in any workflow that uses this one as its error workflow.\nconst e = $json;\nreturn {\n  json: {\n    logged_at: new Date().toISOString(),\n    error_type: 'technical',\n    error_reason: e.execution?.error?.message ?? 'Unknown error',\n    message_for_sender: '',\n    workflow: e.workflow?.name ?? '',\n    node: e.execution?.lastNodeExecuted ?? '',\n    submitter_email: '',\n    subject: '',\n    message_id: '',\n    source: '',\n    execution_url: e.execution?.url ?? '',\n    original_message: '',\n    notify_sender: false,\n  },\n};\n"
+      },
+      "id": "850b69c5-2003-4e1a-a56e-bd76059fe891",
+      "name": "Format technical error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Submission rejected by the main workflow (empty, unsupported attachment or not an idea).\nconst r = $json;\nconst MESSAGES = {\n  empty_submission: \"We received your email, but it did not contain any text we could read as a content idea. Please resend it with a short description: what the content is about, who it is for and which channel you have in mind.\",\n  unsupported_attachment: \"We received your attachment, but we cannot read this file type yet. Please paste the idea into the email text or send it as a PDF, TXT file or image.\",\n};\nconst reason = r.error_reason || 'unknown';\nconst message = MESSAGES[reason] ?? '';\n\nreturn {\n  json: {\n    logged_at: new Date().toISOString(),\n    error_type: 'rejected',\n    error_reason: reason,\n    message_for_sender: message,\n    workflow: 'Marketing Content Organizer',\n    node: '',\n    submitter_email: r.submitter_email ?? '',\n    subject: r.subject ?? '',\n    message_id: r.message_id ?? '',\n    source: r.source ?? '',\n    execution_url: '',\n    original_message: String(r.original_message ?? r.raw_text ?? '').slice(0, 2000),\n    // Only reply for empty/unsupported emails. Never reply to \"not an idea\" mails,\n    // otherwise a \"thanks!\" reply to our own confirmation could start an email loop.\n    notify_sender: r.source === 'email' && !!r.message_id && !!message,\n  },\n};\n"
+      },
+      "id": "c4f956ce-08a5-401f-a956-36b3c0ff60e6",
+      "name": "Format rejected idea",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        120
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b6467424-6a0b-4076-882c-ed79bb263942",
+      "name": "Error details",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        460,
+        10
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "Content Ideas (select your sheet)"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Errors",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "0d627185-7f7e-4ef9-9694-d6212db39611",
+      "name": "Log to Errors tab",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        700,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "aa6a1e68-af60-4c5e-ab44-decc518f26ec",
+              "leftValue": "={{ $json.notify_sender }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9ccd97de-ee74-43bb-b850-4b02c4097921",
+      "name": "Notify sender?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        700,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8cadb6cc-8c4a-4fdd-932e-8cc0caba4042",
+              "leftValue": "={{ $json.error_type === 'technical' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fbe43ce5-172b-47ff-8be2-dd7f05c2531a",
+      "name": "Technical error?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        700,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $json.message_id }}",
+        "emailType": "text",
+        "message": "=Hi,\n\n{{ $json.message_for_sender }}\n\nThank you,\nMarketing Team",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "8297147c-b5c3-4cae-a05c-24840350fc42",
+      "name": "Reply to sender",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        940,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_EMAIL@example.com",
+        "subject": "=Content Organizer error in {{ $json.workflow }}",
+        "emailType": "text",
+        "message": "=A technical error occurred.\n\nWorkflow: {{ $json.workflow }}\nNode: {{ $json.node }}\nError: {{ $json.error_reason }}\nTime: {{ $json.logged_at }}\nExecution: {{ $json.execution_url }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "838cb6b2-d308-4e5e-89f1-301a3476ab4f",
+      "name": "Alert me",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        940,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Format technical error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rejected idea received": {
+      "main": [
+        [
+          {
+            "node": "Format rejected idea",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format technical error": {
+      "main": [
+        [
+          {
+            "node": "Error details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format rejected idea": {
+      "main": [
+        [
+          {
+            "node": "Error details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error details": {
+      "main": [
+        [
+          {
+            "node": "Log to Errors tab",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify sender?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Technical error?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify sender?": {
+      "main": [
+        [
+          {
+            "node": "Reply to sender",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Technical error?": {
+      "main": [
+        [
+          {
+            "node": "Alert me",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin"
+  },
+  "active": false
+}

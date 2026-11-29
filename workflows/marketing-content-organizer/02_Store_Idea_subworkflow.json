@@ -1,0 +1,293 @@
+{
+  "name": "02 Store idea",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 02 Store idea (sub-workflow)\nCalled once per valid idea by the main workflow.\n\n**After import:** select your spreadsheet in both Google Sheets nodes, pick the Data Table, add OpenAI credentials.\nThe *Ideas* tab needs the header row from `ideas_sheet_header.csv`.",
+        "height": 220,
+        "width": 480,
+        "color": 5
+      },
+      "id": "46837ef1-4184-4466-a9b3-0aea71e1f247",
+      "name": "Setup notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "ff27e647-3e86-45aa-b846-fb6ce9a46d3f",
+      "name": "Receive idea",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "Content Ideas (select your sheet)"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Ideas",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "d5cfb7e2-692f-4d2b-a29c-36988cafa7ff",
+      "name": "Get existing ideas",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        0
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Builds a compact list of stored ideas for the AI duplicate check.\nconst idea = $('Receive idea').first().json;\nconst existing = $input.all()\n  .map((i) => i.json)\n  .filter((r) => r.idea_id && r.title)\n  .slice(-300)\n  .map((r) => ({ id: String(r.idea_id), title: r.title, topic: r.topic ?? '', audience: r.target_audience ?? '' }));\n\nreturn [{\n  json: {\n    idea,\n    existing_ids: existing.map((e) => e.id),\n    existing_text: existing.map((e) => `${e.id} | ${e.title} | ${e.topic} | ${e.audience}`).join('\\n'),\n  },\n}];\n"
+      },
+      "id": "d4d2a6bc-57b9-44d9-ad5b-30fdfca88ac2",
+      "name": "Prepare comparison",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "text": "=NEW IDEA\nTitle: {{ $json.idea.title }}\nTopic: {{ $json.idea.topic }}\nAudience: {{ $json.idea.target_audience }}\nChannel: {{ $json.idea.channel }}\nDescription: {{ $json.idea.description }}\n\nEXISTING IDEAS (idea_id | title | topic | audience)\n{{ $json.existing_text || '(none yet)' }}",
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"duplicate_of\": {\n      \"type\": \"string\",\n      \"description\": \"idea_id of the matching existing idea, or an empty string\"\n    },\n    \"reason\": {\n      \"type\": \"string\",\n      \"description\": \"One sentence explaining the decision\"\n    }\n  },\n  \"required\": [\n    \"duplicate_of\",\n    \"reason\"\n  ]\n}",
+        "options": {
+          "systemPromptTemplate": "You check whether a new marketing content idea duplicates an idea that is already stored.\nA duplicate covers essentially the same subject with the same angle for a similar audience, even if it is worded differently or planned for a different channel.\nIdeas that only share a broad topic (for example both about leadership, but one about choosing a training and one about feedback in remote teams) are NOT duplicates.\nIf there is a duplicate, return the idea_id of the closest match in duplicate_of. Otherwise return an empty string.\nGive a one-sentence reason either way."
+        }
+      },
+      "id": "f535a797-ec6d-4ddc-8060-42a9c6c7ae2d",
+      "name": "Check for duplicates (AI)",
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "44d5a21e-f924-4db6-a61c-504e92dcd930",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Final row for the Ideas sheet. Column names must match the sheet header exactly.\nconst prep = $('Prepare comparison').first().json;\nconst idea = prep.idea;\nconst check = $input.first().json.output ?? {};\n\nconst candidate = String(check.duplicate_of ?? '').trim();\nconst duplicateOf = prep.existing_ids.includes(candidate) ? candidate : ''; // ignore made-up IDs\n\nlet status = 'New';\nif (duplicateOf) status = 'Possible duplicate';\nelse if (idea.needs_clarification) status = 'Needs clarification';\n\nconst now = new Date();\nconst ideaId = 'IDEA-' + now.toISOString().slice(0, 10).replace(/-/g, '') + '-'\n  + Math.random().toString(36).slice(2, 6).toUpperCase();\nconst yesNo = (v) => (v ? 'Yes' : 'No');\n\nreturn [{\n  json: {\n    idea_id: ideaId,\n    submitted_at: idea.submitted_at,\n    title: idea.title,\n    topic: idea.topic,\n    description: idea.description,\n    target_audience: idea.target_audience,\n    channel: idea.channel,\n    content_format: idea.content_format,\n    priority: idea.priority,\n    potential_score: idea.potential_score,\n    score_reason: idea.score_reason,\n    series_candidate: yesNo(idea.series_candidate),\n    reference_url: idea.reference_url,\n    status,\n    duplicate_of: duplicateOf,\n    duplicate_reason: duplicateOf ? (check.reason ?? '') : '',\n    needs_clarification: yesNo(idea.needs_clarification),\n    inferred_fields: idea.inferred_fields,\n    submitter_name: idea.submitter_name,\n    submitter_email: idea.submitter_email,\n    source: idea.source,\n    attachment_name: idea.attachment_name,\n    original_message: idea.original_message,\n    message_id: idea.message_id,\n    processed_at: now.toISOString(),\n  },\n}];\n"
+      },
+      "id": "88421076-3e63-4444-a86b-a2a46551cc0a",
+      "name": "Build row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "Content Ideas (select your sheet)"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Ideas",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "3ab6314c-f7a2-48d6-84a1-ce9f4eecfd5d",
+      "name": "Save to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1220,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "content_ideas"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "018c65fd-9846-4882-83b1-6ff572139789",
+      "name": "Save to Data Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1220,
+        120
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Returns the saved row to the main workflow (used for the confirmation email).\nreturn [{ json: $('Build row').first().json }];\n"
+      },
+      "id": "4db7615c-9500-4729-aff2-99a6307b563e",
+      "name": "Return result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "Receive idea": {
+      "main": [
+        [
+          {
+            "node": "Get existing ideas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get existing ideas": {
+      "main": [
+        [
+          {
+            "node": "Prepare comparison",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare comparison": {
+      "main": [
+        [
+          {
+            "node": "Check for duplicates (AI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Check for duplicates (AI)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check for duplicates (AI)": {
+      "main": [
+        [
+          {
+            "node": "Build row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build row": {
+      "main": [
+        [
+          {
+            "node": "Save to Google Sheets",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Save to Data Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Data Table": {
+      "main": [
+        [
+          {
+            "node": "Return result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin"
+  },
+  "active": false
+}

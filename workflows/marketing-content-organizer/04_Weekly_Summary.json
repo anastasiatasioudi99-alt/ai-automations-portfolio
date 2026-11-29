@@ -1,0 +1,251 @@
+{
+  "name": "04 Weekly summary",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 04 Weekly summary\nRuns every **Monday at 07:30** (activate this workflow). Use *Test run* to send a summary now. It can also be called by another workflow (sub-workflow trigger).\n\n**After import:** select your spreadsheet, OpenAI and Gmail credentials, replace HEAD_OF_MARKETING@example.com.",
+        "height": 240,
+        "width": 480,
+        "color": 5
+      },
+      "id": "219aa6f4-a02f-40b9-ab75-fa719004cca9",
+      "name": "Setup notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "f3831a59-8d55-4970-b0c9-99a92fa62e26",
+      "name": "Every Monday 07:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        -100
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "50ec9579-1318-474f-a534-acfda9567207",
+      "name": "Test run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "b31b7a5e-7d6a-49f7-a2c4-9f7aa42851b9",
+      "name": "Called by another workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "Content Ideas (select your sheet)"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Ideas",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "d4b7eb49-7b11-44a0-9c14-4140bda4f40b",
+      "name": "Get all ideas",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        260,
+        100
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Ideas of the last 7 days plus simple statistics for the AI summary.\nconst rows = $input.all().map((i) => i.json).filter((r) => r.idea_id);\nconst to = new Date();\nconst from = new Date(to.getTime() - 7 * 24 * 60 * 60 * 1000);\nconst fmt = (d) => `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;\n\nconst inWeek = rows.filter((r) => {\n  const d = new Date(r.submitted_at);\n  return d >= from && d <= to;\n});\nconst duplicates = inWeek.filter((r) => r.status === 'Possible duplicate').length;\nconst ideas = inWeek.filter((r) => r.status !== 'Possible duplicate');\n\nconst countBy = (key) => ideas.reduce((acc, r) => {\n  const k = r[key] || 'Unknown';\n  acc[k] = (acc[k] || 0) + 1;\n  return acc;\n}, {});\n\nconst rank = { High: 3, Medium: 2, Low: 1 };\nconst top = [...ideas]\n  .sort((a, b) => (Number(b.potential_score) || 0) - (Number(a.potential_score) || 0)\n    || (rank[b.priority] || 0) - (rank[a.priority] || 0))\n  .slice(0, 5);\n\nreturn [{\n  json: {\n    period_from: fmt(from),\n    period_to: fmt(to),\n    total_ideas: ideas.length,\n    duplicates_excluded: duplicates,\n    needs_clarification: ideas.filter((r) => r.status === 'Needs clarification').length,\n    by_channel: countBy('channel'),\n    by_priority: countBy('priority'),\n    by_audience: countBy('target_audience'),\n    top_ideas_text: top.map((r, i) => `${i + 1}. ${r.title} | ${r.channel} | ${r.target_audience} | score ${r.potential_score} | ${r.priority} | ${r.score_reason}`).join('\\n') || '(none)',\n    clarification_text: ideas.filter((r) => r.status === 'Needs clarification').map((r) => `- ${r.title} (${r.submitter_name || r.submitter_email})`).join('\\n') || '(none)',\n    all_ideas_text: ideas.slice(0, 80).map((r) => `${r.title} | ${r.topic} | ${r.target_audience} | ${r.channel}`).join('\\n') || '(none)',\n  },\n}];\n"
+      },
+      "id": "57653c45-95ff-4cab-a8aa-fabd1d634fa4",
+      "name": "Last 7 days + stats",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Write the weekly content-ideas summary email for the Head of Marketing at Train Today.\n\nPeriod: {{ $json.period_from }} – {{ $json.period_to }}\nNew ideas (duplicates excluded): {{ $json.total_ideas }}\nPossible duplicates excluded: {{ $json.duplicates_excluded }}\nNeeding clarification: {{ $json.needs_clarification }}\nBy channel: {{ JSON.stringify($json.by_channel) }}\nBy priority: {{ JSON.stringify($json.by_priority) }}\nBy target audience: {{ JSON.stringify($json.by_audience) }}\n\nTop ideas by potential score (title | channel | audience | score | priority | reason):\n{{ $json.top_ideas_text }}\n\nIdeas that need clarification:\n{{ $json.clarification_text }}\n\nAll ideas this week (title | topic | audience | channel):\n{{ $json.all_ideas_text }}\n\nStructure:\n1. Overview: two or three sentences with the key numbers.\n2. Top ideas: up to 5, each with title, channel, audience and one sentence on why it is promising.\n3. Categories: short breakdown by channel and priority.\n4. Trends: recurring topics or audiences. Only mention a trend if at least two ideas support it.\n5. Needs attention: ideas that need clarification, if any.\n\nRules:\n- Use only the data above. Do not invent ideas, numbers or names.\n- Plain, businesslike English. No marketing fluff.\n- If there were no ideas this week, write one short paragraph saying so.\n- Output HTML only, using <h3>, <p>, <ul>, <li> and <b>. No <html> or <body> tags and no code fences."
+      },
+      "id": "7cf88719-21e7-4e4c-a0cf-e4c4a9c2280b",
+      "name": "Write summary (AI)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        700,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "b66d6cfa-7696-4cb5-ae84-e2dca80842cd",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        700,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "HEAD_OF_MARKETING@example.com",
+        "subject": "=Weekly content ideas: {{ $('Last 7 days + stats').first().json.period_from }} – {{ $('Last 7 days + stats').first().json.period_to }}",
+        "emailType": "html",
+        "message": "={{ String($json.text).replace(/```html|```/g, '').trim() }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "5991f568-5312-4c13-bd14-ab07c8cd73fd",
+      "name": "Send to Head of Marketing",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        980,
+        100
+      ]
+    }
+  ],
+  "connections": {
+    "Every Monday 07:30": {
+      "main": [
+        [
+          {
+            "node": "Get all ideas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test run": {
+      "main": [
+        [
+          {
+            "node": "Get all ideas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Called by another workflow": {
+      "main": [
+        [
+          {
+            "node": "Get all ideas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get all ideas": {
+      "main": [
+        [
+          {
+            "node": "Last 7 days + stats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Last 7 days + stats": {
+      "main": [
+        [
+          {
+            "node": "Write summary (AI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write summary (AI)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write summary (AI)": {
+      "main": [
+        [
+          {
+            "node": "Send to Head of Marketing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin"
+  },
+  "active": false
+}
