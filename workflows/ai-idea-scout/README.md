@@ -25,7 +25,7 @@ Only the connector nodes change between the two columns. The logic, prompts and 
 
 ### Workflows
 
-1. **Intake chat**: Chat Trigger → AI agent (with memory) → tools `find_open_ideas` (duplicate check) and `save_idea` (Notion).
+1. **Intake chat**: Chat Trigger → AI agent (with memory) → tools `find_open_ideas` (duplicate check) and `save_idea` (Notion). The chat has its own AI Adoption Hub look (violet header, spark mark, speech-bubble messages, centred layout), set with the *Custom Chat Styling* option of the chat trigger. The CSS is in `chat_style.css`.
 2. **Weekly digest**: every Monday 8:00 → read backlog → collect all open ideas → **AI chooses the top 5** (guided by the priority score, grouping ideas that automate the same task) and writes one reason per idea plus a short intro → the email is built and checked (only real IDs are accepted) → email to the Hub lead with decision links.
 3. **Decision and feedback**: decision link → check token → update status in Notion → email the employee → show a confirmation page.
 
