@@ -15,10 +15,13 @@ One workflow with two parts:
    - it names the team that can help, for example HR or IT, using the wiki's "Tools and who to ask" page
    - it offers to open a ticket, and asks for the work email only if the person agrees
    - it opens the ticket in the **Meridian Service Desk** (`open_ticket`)
-   - it logs the gap in the **Knowledge gaps** database in Notion with the ticket number (`log_knowledge_gap`)
+   - it logs the gap in the **Knowledge gaps** database in Notion with the ticket number (`log_knowledge_gap`, n8n's native **Notion tool** node)
 2. **Wiki loading:** every hour, and on demand with **Load wiki now**, all pages of the Confluence space *Meridian Group Wiki* are cleaned into plain text and loaded into the bot's search memory.
+3. **Chat design:** the hosted chat has its own Meridian Group look (colours, logo mark, centred layout), set with the *Custom Chat Styling* option of the chat trigger. The CSS is in `chat_style.css`.
+
 ### Design choices
-- **Answers only from the wiki, always with a source:** every answer can be checked.
+- **Answers only from the wiki, always with a source:** every answer can be checked. The source rule lives in the agent's instructions: the agent adds a source line only when the wiki answered, so no extra clean-up step is needed after the agent.
+- **Native nodes where they exist:** the Notion log uses n8n's Notion tool node instead of a raw API call; only the Jira ticket still uses an HTTP request, because it needs the Service Desk fields.
 - **"I don't know" instead of guessing:** the bot never makes up numbers, dates or amounts.
 - **Minimal personal data:** the bot asks for nothing personal, except a work email when the person *wants* a ticket.
 - **Two logs for two jobs:** Jira is where the team *answers the person*; Notion is where the wiki owner sees *what is missing from the wiki*.

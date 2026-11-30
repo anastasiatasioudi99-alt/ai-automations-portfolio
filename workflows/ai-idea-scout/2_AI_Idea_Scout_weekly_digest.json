@@ -50,10 +50,10 @@
     },
     {
       "parameters": {
-        "jsCode": "// ---- Settings: change these three values ----\nconst HUB_LEAD_EMAIL = 'you@example.com';\nconst N8N_BASE_URL = 'http://localhost:5678';            // where workflow 3 runs\nconst DECISION_TOKEN = 'change-me-to-a-long-random-string'; // must match workflow 3\n// ---------------------------------------------\n\nconst OPEN_STATUSES = ['New', 'Under review'];\nconst WEEK_AGO = Date.now() - 7 * 24 * 60 * 60 * 1000;\n\nconst first = (obj, keys) => {\n  for (const k of keys) if (obj[k] !== undefined && obj[k] !== null && obj[k] !== '') return obj[k];\n  return undefined;\n};\nconst ideaId = (v) => {\n  if (v === undefined || v === null) return '';\n  if (typeof v === 'object') return `${v.prefix ? v.prefix + '-' : ''}${v.number ?? ''}`;\n  return String(v);\n};\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\n\nconst ideas = $input.all()\n  .map((i) => i.json)\n  .filter((p) => p && p.id)\n  .map((p) => ({\n    pageId: p.id,\n    url: p.url,\n    id: ideaId(first(p, ['property_id'])),\n    title: first(p, ['name', 'property_idea']) || '(untitled)',\n    department: first(p, ['property_department']) || '',\n    status: first(p, ['property_status']) || '',\n    hoursPerYear: Math.round(Number(first(p, ['property_hours_per_year']) || 0)),\n    priority: Number(first(p, ['property_priority']) || 0),\n    risk: first(p, ['property_risk_level']) || '',\n    problem: first(p, ['property_problem_description']) || '',\n    submittedOn: first(p, ['property_submitted_on']) || '',\n  }));\n\nconst open = ideas.filter((i) => OPEN_STATUSES.includes(i.status));\nconst newThisWeek = ideas.filter((i) => i.submittedOn && new Date(i.submittedOn).getTime() >= WEEK_AGO).length;\nconst top5 = [...open].sort((a, b) => b.priority - a.priority).slice(0, 5);\n\nconst decisionLink = (idea, decision, label) =>\n  `<a href=\"${N8N_BASE_URL}/webhook/scout-decision?page=${encodeURIComponent(idea.pageId)}&decision=${decision}&token=${encodeURIComponent(DECISION_TOKEN)}\">${label}</a>`;\n\nconst th = 'style=\"text-align:left;padding:8px;border-bottom:2px solid #ddd;font-size:13px\"';\nconst td = 'style=\"padding:8px;border-bottom:1px solid #eee;font-size:13px;vertical-align:top\"';\n\nconst rows = top5.map((i) => `\n<tr>\n  <td ${td}><a href=\"${esc(i.url)}\">${esc(i.id)}</a></td>\n  <td ${td}><b>${esc(i.title)}</b><br><span style=\"color:#666\">${esc(i.department)}: ${esc(i.problem)}</span></td>\n  <td ${td}>${i.hoursPerYear.toLocaleString('en-US')}</td>\n  <td ${td}>${esc(i.risk)}</td>\n  <td ${td}><b>${i.priority.toFixed(1)}</b></td>\n  <td ${td}>${decisionLink(i, 'poc', 'PoC')} | ${decisionLink(i, 'later', 'Later')} | ${decisionLink(i, 'rejected', 'Reject')}</td>\n</tr>`).join('');\n\nconst tableHtml = top5.length === 0\n  ? '<p>No open ideas in the backlog this week.</p>'\n  : `<table style=\"border-collapse:collapse;width:100%\">\n<tr><th ${th}>ID</th><th ${th}>Idea</th><th ${th}>Hours/year</th><th ${th}>Risk</th><th ${th}>Priority</th><th ${th}>Decision</th></tr>\n${rows}\n</table>`;\n\nreturn [{\n  json: {\n    hubLeadEmail: HUB_LEAD_EMAIL,\n    newThisWeek,\n    openCount: open.length,\n    top5: top5.map(({ id, title, department, hoursPerYear, risk, priority }) => ({ id, title, department, hoursPerYear, risk, priority })),\n    tableHtml,\n  },\n}];\n"
+        "jsCode": "// ---- Settings: change these three values ----\nconst HUB_LEAD_EMAIL = 'you@example.com';\nconst N8N_BASE_URL = 'http://localhost:5678';            // where workflow 3 runs\nconst DECISION_TOKEN = 'change-me-to-a-long-random-string'; // must match workflow 3\n// ---------------------------------------------\n\n// Collects all open ideas for the AI selection. The AI picks the top 5 in the next step.\nconst OPEN_STATUSES = ['New', 'Under review'];\nconst WEEK_AGO = Date.now() - 7 * 24 * 60 * 60 * 1000;\n\nconst first = (obj, keys) => {\n  for (const k of keys) if (obj[k] !== undefined && obj[k] !== null && obj[k] !== '') return obj[k];\n  return undefined;\n};\nconst ideaId = (v) => {\n  if (v === undefined || v === null) return '';\n  if (typeof v === 'object') return `${v.prefix ? v.prefix + '-' : ''}${v.number ?? ''}`;\n  return String(v);\n};\n\nconst ideas = $input.all()\n  .map((i) => i.json)\n  .filter((p) => p && p.id)\n  .map((p) => ({\n    pageId: p.id,\n    url: p.url,\n    id: ideaId(first(p, ['property_id'])),\n    title: first(p, ['name', 'property_idea']) || '(untitled)',\n    department: first(p, ['property_department']) || '',\n    status: first(p, ['property_status']) || '',\n    hoursPerYear: Math.round(Number(first(p, ['property_hours_per_year']) || 0)),\n    priority: Number(first(p, ['property_priority']) || 0),\n    risk: first(p, ['property_risk_level']) || '',\n    problem: first(p, ['property_problem_description']) || '',\n    submittedOn: first(p, ['property_submitted_on']) || '',\n  }));\n\nconst candidates = ideas\n  .filter((i) => OPEN_STATUSES.includes(i.status))\n  .sort((a, b) => b.priority - a.priority)\n  .slice(0, 25);\nconst newThisWeek = ideas.filter((i) => i.submittedOn && new Date(i.submittedOn).getTime() >= WEEK_AGO).length;\n\nconst candidatesText = candidates\n  .map((i) => `${i.id} | ${i.title} | ${i.department} | ${i.hoursPerYear} h/year | risk ${i.risk} | priority ${i.priority.toFixed(1)} | ${i.problem}`)\n  .join('\\n');\n\nreturn [{\n  json: {\n    hubLeadEmail: HUB_LEAD_EMAIL,\n    baseUrl: N8N_BASE_URL,\n    decisionToken: DECISION_TOKEN,\n    newThisWeek,\n    openCount: ideas.filter((i) => OPEN_STATUSES.includes(i.status)).length,\n    candidates,\n    candidatesText: candidatesText || '(no open ideas)',\n  },\n}];\n"
       },
       "id": "d6df4bb5-5a13-4540-ac56-d4a161a7f221",
-      "name": "Pick top 5 ideas",
+      "name": "Prepare open ideas",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
@@ -63,15 +63,35 @@
     },
     {
       "parameters": {
-        "promptType": "define",
-        "text": "=You write the opening paragraph of a weekly email to the head of the AI Adoption Hub.\n\nFacts for this week (JSON):\n{{ JSON.stringify({ newThisWeek: $json.newThisWeek, openCount: $json.openCount, top5: $json.top5 }) }}\n\nWrite 2 to 3 plain sentences, no greeting and no sign-off:\n- how many new ideas came in this week and how many are open in total\n- which idea stands out and why (use only the hours per year, priority and risk from the data)\n- if any top idea has High risk, say it needs a governance check before a PoC\nUse only numbers from the data. Do not invent anything. If there are no open ideas, say so in one sentence."
+        "text": "=Open ideas (ID | title | department | hours saved per year | risk | priority score | problem):\n{{ $json.candidatesText }}\n\nNew ideas this week: {{ $json.newThisWeek }}\nOpen ideas in total: {{ $json.openCount }}",
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"intro\": {\n      \"type\": \"string\",\n      \"description\": \"2 to 3 plain sentences for the top of the email\"\n    },\n    \"picks\": {\n      \"type\": \"array\",\n      \"description\": \"Up to 5 chosen ideas, best first\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"id\": {\n            \"type\": \"string\",\n            \"description\": \"Idea ID exactly as in the list, for example AI-2\"\n          },\n          \"reason\": {\n            \"type\": \"string\",\n            \"description\": \"One sentence explaining why this idea was chosen\"\n          },\n          \"also_covers\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"string\"\n            },\n            \"description\": \"IDs of other ideas in the list that automate the same task as this pick. Empty list if none.\"\n          }\n        },\n        \"required\": [\n          \"id\",\n          \"reason\",\n          \"also_covers\"\n        ]\n      }\n    }\n  },\n  \"required\": [\n    \"intro\",\n    \"picks\"\n  ]\n}",
+        "options": {
+          "systemPromptTemplate": "You help the AI Adoption Hub decide which employee ideas for AI and automation to look at this week.\n\nWork in this order:\n1. Check whether some ideas automate the same task, even if they come from different departments or systems (for example typing invoices into the ERP and typing invoices into SAP). Never pick two ideas that automate the same task: pick the one with the higher priority score and put the ID of the other one in its \"also_covers\" list. Ideas about different tasks are never listed in \"also_covers\".\n2. Choose up to 5 ideas. The priority score is your main guide: it already combines value (hours saved), feasibility and risk. You may rank an idea above a slightly higher score only when it saves clearly more hours or has clearly lower risk.\n3. For every pick, write one short sentence explaining why, using only the data in the list. If its risk is High, the sentence must say that it needs a governance check before a proof of concept.\n4. Write \"intro\": 2 to 3 plain sentences for the email: how many new ideas came in this week, how many are open in total, and which idea stands out and why. No greeting and no sign-off.\n\nRules:\n- Use only IDs that appear in the list. Never invent an idea, ID or number.\n- If there are no open ideas, return an empty list of picks and one sentence saying so."
+        }
       },
-      "id": "878fe944-cef0-407d-8658-078dea080d6d",
-      "name": "Write intro",
-      "type": "@n8n/n8n-nodes-langchain.chainLlm",
-      "typeVersion": 1.5,
+      "id": "b304b83d-0394-4e28-b553-95bbc433708f",
+      "name": "Choose top 5 (AI)",
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
       "position": [
         660,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turns the AI's choice into the digest email. Only IDs from the candidate list are accepted.\nconst s = $('Prepare open ideas').first().json;\nconst out = $input.first().json.output ?? {};\nconst byId = new Map(s.candidates.map((c) => [c.id, c]));\n\nconst chosen = [];\nfor (const pick of Array.isArray(out.picks) ? out.picks : []) {\n  const idea = byId.get(String(pick.id ?? '').trim());\n  if (idea && !chosen.some((c) => c.idea.id === idea.id) && chosen.length < 5) {\n    chosen.push({ idea, reason: String(pick.reason ?? '') });\n  }\n}\n// Safety net: if the AI returned no valid IDs, fall back to the highest priority scores.\nif (chosen.length === 0) {\n  s.candidates.slice(0, 5).forEach((idea) => chosen.push({ idea, reason: 'Selected by priority score (AI selection unavailable).' }));\n}\n\nconst esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst link = (idea, decision, label) =>\n  `<a href=\"${s.baseUrl}/webhook/scout-decision?page=${encodeURIComponent(idea.pageId)}&decision=${decision}&token=${encodeURIComponent(s.decisionToken)}\">${label}</a>`;\nconst th = 'style=\"text-align:left;padding:8px;border-bottom:2px solid #ddd;font-size:13px\"';\nconst td = 'style=\"padding:8px;border-bottom:1px solid #eee;font-size:13px;vertical-align:top\"';\n\nconst rows = chosen.map(({ idea, reason }) => `\n<tr>\n  <td ${td}><a href=\"${esc(idea.url)}\">${esc(idea.id)}</a></td>\n  <td ${td}><b>${esc(idea.title)}</b><br><span style=\"color:#666\">${esc(idea.department)}: ${esc(idea.problem)}</span></td>\n  <td ${td}>${idea.hoursPerYear.toLocaleString('en-US')}</td>\n  <td ${td}>${esc(idea.risk)}</td>\n  <td ${td}><b>${idea.priority.toFixed(1)}</b></td>\n  <td ${td}>${esc(reason)}</td>\n  <td ${td}>${link(idea, 'poc', 'Proof of concept')} | ${link(idea, 'later', 'Later')} | ${link(idea, 'rejected', 'Reject')}</td>\n</tr>`).join('');\n\nconst table = chosen.length === 0\n  ? '<p>No open ideas in the backlog this week.</p>'\n  : `<table style=\"border-collapse:collapse;width:100%\">\n<tr><th ${th}>ID</th><th ${th}>Idea</th><th ${th}>Hours/year</th><th ${th}>Risk</th><th ${th}>Priority</th><th ${th}>Why this idea</th><th ${th}>Decision</th></tr>\n${rows}\n</table>`;\n\n// Ideas the AI grouped with a pick because they automate the same task.\nconst covered = [];\nfor (const pick of Array.isArray(out.picks) ? out.picks : []) {\n  const main = chosen.find((c) => c.idea.id === String(pick.id ?? '').trim());\n  if (!main) continue;\n  for (const raw of Array.isArray(pick.also_covers) ? pick.also_covers : []) {\n    const other = byId.get(String(raw).trim());\n    if (other && other.id !== main.idea.id && !chosen.some((c) => c.idea.id === other.id)) covered.push({ id: other.id, title: other.title, with: main.idea.id });\n  }\n}\nconst coveredHtml = covered.length === 0 ? '' : `<p style=\"font-size:13px\"><b>Grouped with a top idea (same task):</b><br>${covered\n  .map((c) => `${esc(c.id)} ${esc(c.title)}: can be solved together with ${esc(c.with)}`).join('<br>')}</p>`;\n\nconst html = `<div style=\"font-family:Arial,sans-serif;font-size:14px;color:#222\">\n<p>Hi,</p>\n<p>${esc(out.intro || '')}</p>\n${table}\n${coveredHtml}\n<p style=\"color:#666;font-size:12px\">The AI chooses the top 5 from all open ideas, guided by the priority score (average of value and feasibility, minus 0.6 for medium and 2 for high risk), the hours saved and the risk. Click a decision to update the backlog and notify the employee automatically.</p>\n<p>AI Idea Scout</p>\n</div>`;\n\nreturn [{\n  json: {\n    hubLeadEmail: s.hubLeadEmail,\n    subject: `AI idea digest: ${s.newThisWeek} new, top ${chosen.length} open ideas`,\n    html,\n    picks: chosen.map(({ idea, reason }) => ({ id: idea.id, title: idea.title, priority: idea.priority, reason })),\n    covered,\n  },\n}];\n"
+      },
+      "id": "6d25c5fe-1791-4cd3-a4ee-8a9ba6b6084e",
+      "name": "Build email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
         0
       ]
     },
@@ -92,16 +112,16 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.2,
       "position": [
-        660,
+        700,
         220
       ]
     },
     {
       "parameters": {
-        "sendTo": "={{ $('Pick top 5 ideas').first().json.hubLeadEmail }}",
-        "subject": "=AI idea digest: {{ $('Pick top 5 ideas').first().json.newThisWeek }} new, top 5 open ideas",
+        "sendTo": "={{ $json.hubLeadEmail }}",
+        "subject": "={{ $json.subject }}",
         "emailType": "html",
-        "message": "=<div style=\"font-family:Arial,sans-serif;font-size:14px;color:#222\"><p>Hi,</p><p>{{ $json.text }}</p>{{ $('Pick top 5 ideas').first().json.tableHtml }}<p style=\"color:#666;font-size:12px\">Priority = average of value and feasibility score, minus 0.6 for medium and 2 for high risk. Click a decision to update the backlog and notify the employee automatically.</p><p>AI Idea Scout</p></div>",
+        "message": "={{ $json.html }}",
         "options": {
           "appendAttribution": false
         }
@@ -111,7 +131,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        960,
+        1200,
         0
       ]
     }
@@ -132,18 +152,18 @@
       "main": [
         [
           {
-            "node": "Pick top 5 ideas",
+            "node": "Prepare open ideas",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Pick top 5 ideas": {
+    "Prepare open ideas": {
       "main": [
         [
           {
-            "node": "Write intro",
+            "node": "Choose top 5 (AI)",
             "type": "main",
             "index": 0
           }
@@ -154,14 +174,25 @@
       "ai_languageModel": [
         [
           {
-            "node": "Write intro",
+            "node": "Choose top 5 (AI)",
             "type": "ai_languageModel",
             "index": 0
           }
         ]
       ]
     },
-    "Write intro": {
+    "Choose top 5 (AI)": {
+      "main": [
+        [
+          {
+            "node": "Build email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build email": {
       "main": [
         [
           {

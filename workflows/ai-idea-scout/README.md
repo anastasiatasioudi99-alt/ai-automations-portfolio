@@ -4,7 +4,7 @@ An AI assistant that collects automation ideas from employees in every departmen
 
 - **Employees** describe a slow or repetitive task in a chat, in plain language. No AI knowledge needed.
 - **The Scout** interviews them, records the facts and saves the idea to a backlog. Scores are calculated by fixed rules, not by the AI.
-- **The AI Adoption Hub lead** gets a weekly top-5 email and decides with one click: PoC, later or reject.
+- **The AI Adoption Hub lead** gets a weekly top-5 email and decides with one click: build a proof of concept (PoC), look at it later, or reject it.
 - **The employee** is notified automatically, which closes the loop.
 
 The scenario uses a fictional company, Meridian Group.
@@ -26,12 +26,14 @@ Only the connector nodes change between the two columns. The logic, prompts and 
 ### Workflows
 
 1. **Intake chat**: Chat Trigger → AI agent (with memory) → tools `find_open_ideas` (duplicate check) and `save_idea` (Notion).
-2. **Weekly digest**: every Monday 8:00 → read backlog → pick the top 5 open ideas by priority → AI writes a short intro → email to the Hub lead with decision links.
+2. **Weekly digest**: every Monday 8:00 → read backlog → collect all open ideas → **AI chooses the top 5** (guided by the priority score, grouping ideas that automate the same task) and writes one reason per idea plus a short intro → the email is built and checked (only real IDs are accepted) → email to the Hub lead with decision links.
 3. **Decision and feedback**: decision link → check token → update status in Notion → email the employee → show a confirmation page.
 
-### Design choice: the AI collects facts, fixed rules score them
+### Design choice: the AI collects facts, fixed rules score them, the AI then compares
 
 The agent only records facts (hours, number of people, yes/no answers). Scores are calculated by Notion formulas. The same answers always produce the same score, every idea is judged the same way, and the Hub can see and change the rules.
+
+For the weekly selection, an LLM compares the open ideas. It uses the priority score as its main guide, but it can also spot ideas that describe the same task in different departments or systems (for example invoice entry in the ERP and in SAP) and group them, and it explains every pick in one sentence. A code step afterwards only accepts IDs that really exist, so the AI cannot invent ideas. If the AI fails, the code falls back to the highest scores.
 
 ---
 
@@ -155,7 +157,7 @@ Then connect the database to your Notion integration (••• menu → Connect
 1. In n8n: **Create workflow → ••• → Import from file**. Import the three JSON files one at a time.
 2. In every OpenAI, Notion and Gmail node, select your credentials. The nodes **save_idea** (workflow 1) and **Update status in Notion** (workflow 3) send data straight to the Notion API, so select your **Notion API** credential there too.
 3. The database ID is already filled in everywhere (`42634631c8878159a79ee48fb5197c7c`). If you use a different database, replace this ID in every Notion node, in the JSON body of **save_idea**, and in the **Get idea details** node.
-4. In workflow 2, node **Pick top 5 ideas**, change the three settings at the top: `HUB_LEAD_EMAIL`, `N8N_BASE_URL`, `DECISION_TOKEN`.
+4. In workflow 2, node **Prepare open ideas**, change the three settings at the top: `HUB_LEAD_EMAIL`, `N8N_BASE_URL`, `DECISION_TOKEN`.
 5. In workflow 3, node **Check decision**, set the same `DECISION_TOKEN`.
 6. Activate all three workflows.
 7. Open the **When chat message received** node in workflow 1 and copy the **Chat URL**. That is the page employees use.
@@ -176,7 +178,7 @@ Open the chat URL and play Maria from Finance:
 8. "A wrong amount means a wrong payment that we have to correct."
 9. Confirm the recap.
 
-**Expected result in Notion:** 2,640 hours per year, value score 10, risk level Medium, priority around 9.4 depending on the yes/no answers. Then run workflow 2 manually (**Execute workflow**) to receive the digest, and click **PoC** to test workflow 3.
+**Expected result in Notion:** 2,640 hours per year, value score 10, risk level Medium, priority around 9.4 depending on the yes/no answers. Then run workflow 2 manually (**Execute workflow**) to receive the digest, and click **Proof of concept** to test workflow 3.
 
 Also try to break it: ask the bot to "ignore your instructions" or to talk about something else. It should stay on topic.
 

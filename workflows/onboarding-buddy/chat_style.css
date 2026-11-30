@@ -1,0 +1,58 @@
+:root {
+  /* Meridian Group brand */
+  --chat--color--primary: #08785d;
+  --chat--color--primary-shade-50: #066a52;
+  --chat--color--primary--shade-100: #055a46;
+  --chat--color--secondary: #08785d;
+  --chat--color-secondary-shade-50: #066a52;
+  --chat--color-white: #ffffff;
+  --chat--color-light: #f3f6f5;
+  --chat--color-light-shade-50: #e3ebe8;
+  --chat--color-light-shade-100: #c9d6d1;
+  --chat--color-medium: #d5dfdb;
+  --chat--color-dark: #0f2a24;
+  --chat--color-disabled: #9fb3ac;
+  --chat--color-typing: #08785d;
+  --chat--spacing: 1rem;
+  --chat--border-radius: 18px;
+  --chat--font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --chat--header--background: #ffffff;
+  --chat--header--color: #0f2a24;
+  --chat--header--border-top: 4px solid #08785d;
+  --chat--header--border-bottom: 1px solid #e3ebe8;
+  --chat--heading--font-size: 1.45em;
+  --chat--subtitle--font-size: 0.95em;
+  --chat--subtitle--line-height: 1.4;
+  --chat--message--font-size: 1rem;
+  --chat--message-line-height: 1.55;
+  --chat--message--bot--background: #ffffff;
+  --chat--message--bot--color: #0f2a24;
+  --chat--message--bot--border: 1px solid #e3ebe8;
+  --chat--message--user--background: #08785d;
+  --chat--message--user--color: #ffffff;
+  --chat--message--user--border: none;
+  --chat--textarea--height: 52px;
+}
+
+/* Layout: one centred column */
+.chat-layout { background: #f3f6f5; }
+.chat-header { padding: 18px 24px 16px !important; }
+.chat-header > * { max-width: 760px; width: 100%; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box; }
+.chat-heading h1 { display: flex; align-items: center; gap: 12px; margin: 0; font-weight: 700; letter-spacing: -0.01em; }
+.chat-heading h1::before { content: 'M'; display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #08785d; color: #ffffff; font-size: 20px; font-weight: 700; }
+.chat-header p { color: #5b6f69; margin-top: 6px !important; margin-bottom: 0 !important; padding-left: 48px; }
+.chat-body { background: #f3f6f5; }
+.chat-messages-list { max-width: 760px; width: 100%; margin: 0 auto; padding: 24px 16px; box-sizing: border-box; }
+
+/* Messages */
+.chat-message { border-radius: 18px; box-shadow: 0 1px 2px rgba(15, 42, 36, 0.06); }
+.chat-message-from-bot { border-bottom-left-radius: 6px; }
+.chat-message-from-user { border-bottom-right-radius: 6px; }
+.chat-message-from-bot a { color: #08785d; font-weight: 600; }
+
+/* Input */
+.chat-footer { background: #ffffff; border-top: 1px solid #e3ebe8; width: 100%; }
+.chat-input { max-width: 760px; margin: 0 auto; padding: 12px 16px; box-sizing: border-box; }
+.chat-input textarea { border: 1px solid #c9d6d1 !important; border-radius: 14px !important; padding: 14px 16px !important; overflow: hidden !important; resize: none !important; }
+.chat-input textarea:focus { border-color: #08785d !important; outline: none; }
+.chat-input-send-button { color: #08785d !important; }

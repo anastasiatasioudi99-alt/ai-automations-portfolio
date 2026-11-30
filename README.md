@@ -12,14 +12,14 @@ I am currently following the **AI Agents & Automations** course at **WBS Coding 
 
 ### 1. Onboarding Buddy
 New employees ask the same questions again and again, and the answers are buried in the company wiki.
-An AI chat assistant answers new hires' questions **only from the company wiki** (Confluence), always with a link to the source page. If the wiki has no answer, it offers to open a **Jira ticket** for the right team and logs the gap in **Notion**. A separate error workflow sends an alert email if anything fails.
+An AI chat assistant answers new hires' questions **only from the company wiki** (Confluence), always with a link to the source page. If the wiki has no answer, it offers to open a **Jira ticket** for the right team and logs the gap in **Notion** (native Notion tool node). The chat has its own company design, and a separate error workflow sends an alert email if anything fails.
 
 **Tools:** n8n, OpenAI, Confluence, Jira Service Management, Notion, Gmail
 **Workflows:** [`workflows/onboarding-buddy`](workflows/onboarding-buddy)
 
 ### 2. AI Idea Scout
 Every department has repetitive tasks that AI could take over, but nobody collects or compares them.
-A chat assistant **interviews employees** about time-consuming tasks. Each idea is **scored automatically** in a Notion backlog (time saved, feasibility, risk). Every Monday the AI team gets a **top-5 email** and decides with one click: build a proof of concept (PoC), look at it later, or reject it. The employee is informed automatically.
+A chat assistant **interviews employees** about time-consuming tasks. Each idea is **scored automatically** in a Notion backlog (time saved, feasibility, risk). Every Monday an **AI step chooses the top 5** (guided by the scores, grouping duplicate tasks, one reason per idea) and the AI team gets an email to decide with one click: build a proof of concept (PoC), look at it later, or reject it. The employee is informed automatically.
 
 **Tools:** n8n, OpenAI, Notion, Gmail
 **Workflows:** [`workflows/ai-idea-scout`](workflows/ai-idea-scout)
