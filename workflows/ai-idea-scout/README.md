@@ -33,7 +33,7 @@ Only the connector nodes change between the two columns. The logic, prompts and 
 
 The agent only records facts (hours, number of people, yes/no answers). Scores are calculated by Notion formulas. The same answers always produce the same score, every idea is judged the same way, and the Hub can see and change the rules.
 
-For the weekly selection, an LLM compares the open ideas. It uses the priority score as its main guide, but it can also spot ideas that describe the same task in different departments or systems (for example invoice entry in the ERP and in SAP) and group them, and it explains every pick in one sentence. A code step afterwards only accepts IDs that really exist, so the AI cannot invent ideas. If the AI fails, the code falls back to the highest scores.
+For the weekly selection, an LLM compares the open ideas. It uses the priority score as its main guide, but it can also spot ideas that describe the same task in different departments or systems (for example invoice entry in the ERP and in SAP) and group them, and it explains every pick in one sentence. A code step afterwards only accepts IDs that really exist, so the AI cannot invent ideas. It also makes sure an idea the AI grouped under another one is not listed twice, and fills any free place with the next highest score. If the AI fails, the code falls back to the highest scores.
 
 ---
 
