@@ -25,7 +25,7 @@ Only the connector nodes change between the two columns. The logic, prompts and 
 
 ### Workflows
 
-1. **Intake chat**: Chat Trigger → AI agent (with memory) → tools `find_open_ideas` (duplicate check) and `save_idea` (Notion). The chat has its own AI Adoption Hub look (violet header, spark mark, speech-bubble messages, centred layout), set with the *Custom Chat Styling* option of the chat trigger. The CSS is in `chat_style.css`.
+1. **Intake chat**: Chat Trigger → AI agent (with memory) → tools `find_open_ideas` (duplicate check) and `save_idea`, both native Notion tool nodes. The chat has its own AI Adoption Hub look (violet header, spark mark, speech-bubble messages, centred layout), set with the *Custom Chat Styling* option of the chat trigger. The CSS is in `chat_style.css`.
 2. **Weekly digest**: every Monday 8:00 → read backlog → collect all open ideas → **AI chooses the top 5** (guided by the priority score, grouping ideas that automate the same task) and writes one reason per idea plus a short intro → the email is built and checked (only real IDs are accepted) → email to the Hub lead with decision links.
 3. **Decision and feedback**: decision link → check token → update status in Notion → email the employee → show a confirmation page.
 
@@ -155,8 +155,8 @@ Then connect the database to your Notion integration (••• menu → Connect
 ### 2. Import the workflows into n8n
 
 1. In n8n: **Create workflow → ••• → Import from file**. Import the three JSON files one at a time.
-2. In every OpenAI, Notion and Gmail node, select your credentials. The nodes **save_idea** (workflow 1) and **Update status in Notion** (workflow 3) send data straight to the Notion API, so select your **Notion API** credential there too.
-3. The database ID is already filled in everywhere (`42634631c8878159a79ee48fb5197c7c`). If you use a different database, replace this ID in every Notion node, in the JSON body of **save_idea**, and in the **Get idea details** node.
+2. In every OpenAI, Notion and Gmail node, select your credentials. All Notion steps use n8n's own Notion nodes (the agent's tools `find_open_ideas` and `save_idea` are Notion tool nodes), so one Notion credential is enough.
+3. The database ID is already filled in everywhere (`42634631c8878159a79ee48fb5197c7c`). If you use a different database, replace this ID in **find_open_ideas**, **save_idea** and **Get all ideas** (workflow 2).
 4. In workflow 2, node **Prepare open ideas**, change the three settings at the top: `HUB_LEAD_EMAIL`, `N8N_BASE_URL`, `DECISION_TOKEN`.
 5. In workflow 3, node **Check decision**, set the same `DECISION_TOKEN`.
 6. Activate all three workflows.
