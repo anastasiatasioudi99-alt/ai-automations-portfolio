@@ -21,7 +21,7 @@ One workflow with two parts:
 
 ### Design choices
 - **Answers only from the wiki, always with a source:** every answer can be checked. The source rule lives in the agent's instructions: the agent adds a source line only when the wiki answered, so no extra clean-up step is needed after the agent.
-- **Native nodes where they exist:** the Notion log uses n8n's Notion tool node instead of a raw API call; only the Jira ticket still uses an HTTP request, because it needs the Service Desk fields.
+- **Native nodes where they exist:** the agent's tools use n8n's own nodes: the Notion tool node for the gap log and the Jira tool node for the ticket. Only the wiki loading uses an HTTP request, because n8n has no built-in Confluence node.
 - **"I don't know" instead of guessing:** the bot never makes up numbers, dates or amounts.
 - **Minimal personal data:** the bot asks for nothing personal, except a work email when the person *wants* a ticket.
 - **Two logs for two jobs:** Jira is where the team *answers the person*; Notion is where the wiki owner sees *what is missing from the wiki*.
@@ -48,7 +48,8 @@ One workflow with two parts:
 1. In Notion, give the **n8n** connection access to the **Knowledge gaps** database.
 2. Import `Onboarding_Buddy_chat_and_wiki.json`.
 3. Select credentials:
-   - **Atlassian Basic Auth** (email + API token): *Get wiki pages from Confluence*, *open_ticket*
+   - **Atlassian Basic Auth** (email + API token): *Get wiki pages from Confluence*
+   - **Jira SW Cloud API** (email + the same API token + your site, e.g. `https://yoursite.atlassian.net`): *open_ticket*. In this node, choose your service desk project; the issue type is set by ID (`10010`, "HR inquiry" in this build), so change it to an issue type of your project.
    - **OpenAI:** *OpenAI chat model*, *OpenAI embeddings (search)*, *OpenAI embeddings (sync)*
    - **Notion API:** *log_knowledge_gap*
 4. Publish the workflow, then click **Load wiki now** once.

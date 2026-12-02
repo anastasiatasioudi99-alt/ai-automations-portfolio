@@ -157,21 +157,32 @@
       "parameters": {
         "descriptionType": "manual",
         "toolDescription": "Opens a ticket in the Meridian Service Desk (Jira) for a question the wiki could not answer. Only call it after the person agreed and gave their work email. Returns the ticket key, for example MSD-12.",
-        "method": "POST",
-        "url": "https://localizationpractice.atlassian.net/rest/api/3/issue",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpBasicAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\n  \"fields\": {\n    \"project\": { \"key\": \"MSD\" },\n    \"issuetype\": { \"id\": \"10010\" },\n    \"summary\": {{ JSON.stringify($fromAI(\"question\", \"The question in one clear sentence, max 200 characters\", \"string\")) }},\n    \"labels\": [\"onboarding-buddy\", {{ JSON.stringify($fromAI(\"team_label\", \"Team in lowercase: hr, it or facilities\", \"string\")) }}],\n    \"description\": { \"type\": \"doc\", \"version\": 1, \"content\": [\n      { \"type\": \"paragraph\", \"content\": [ { \"type\": \"text\", \"text\": \"Question from the Onboarding Buddy chat that the wiki could not answer. Please reply to the employee at the email address below. If the answer belongs in the wiki, the wiki owner will add it from the Knowledge gaps log.\" } ] },\n      { \"type\": \"paragraph\", \"content\": [ { \"type\": \"text\", \"text\": {{ JSON.stringify(\"Asked by: \" + $fromAI(\"email\", \"Work email address the person gave\", \"string\")) }} } ] },\n      { \"type\": \"paragraph\", \"content\": [ { \"type\": \"text\", \"text\": {{ JSON.stringify(\"Topic: \" + $fromAI(\"topic\", \"One of: IT and accounts, Holidays and absence, Expenses and travel, Working hours and remote work, Trainings, Office and facilities, Tools, Role and team, Pay and benefits, Other\", \"string\")) }} } ] },\n      { \"type\": \"paragraph\", \"content\": [ { \"type\": \"text\", \"text\": {{ JSON.stringify(\"Closest wiki page: \" + $fromAI(\"closest_page\", \"Title of the closest wiki page, or none\", \"string\")) }} } ] }\n    ] }\n  }\n}",
-        "options": {}
+        "jiraVersion": "cloud",
+        "resource": "issue",
+        "operation": "create",
+        "project": {
+          "__rl": true,
+          "value": "10002",
+          "mode": "list",
+          "cachedResultName": "Meridian Service Desk"
+        },
+        "issueType": {
+          "__rl": true,
+          "value": "10010",
+          "mode": "id"
+        },
+        "summary": "={{ $fromAI('question', 'The question in one clear sentence, max 200 characters', 'string') }}",
+        "additionalFields": {
+          "labels": "={{ ['onboarding-buddy', $fromAI('team_label', 'Team in lowercase: hr, it or facilities', 'string')] }}",
+          "description": "={{ 'Question from the Onboarding Buddy chat that the wiki could not answer. Please reply to the employee at the email address below. If the answer belongs in the wiki, the wiki owner will add it from the Knowledge gaps log.\\n\\n' + 'Asked by: ' + $fromAI('email', 'Work email address the person gave', 'string') + '\\n' + 'Topic: ' + $fromAI('topic', 'One of: IT and accounts, Holidays and absence, Expenses and travel, Working hours and remote work, Trainings, Office and facilities, Tools, Role and team, Pay and benefits, Other', 'string') + '\\n' + 'Closest wiki page: ' + $fromAI('closest_page', 'Title of the closest wiki page, or none', 'string') }}"
+        }
       },
       "id": "aadff2dd-fe05-4892-ad7f-3fb1811856f9",
       "name": "open_ticket",
-      "type": "n8n-nodes-base.httpRequestTool",
-      "typeVersion": 4.2,
+      "type": "n8n-nodes-base.jiraTool",
+      "typeVersion": 1,
       "position": [
-        928,
+        912,
         240
       ]
     },

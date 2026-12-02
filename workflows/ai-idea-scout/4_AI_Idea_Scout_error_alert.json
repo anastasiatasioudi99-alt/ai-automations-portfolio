@@ -1,0 +1,76 @@
+{
+  "name": "AI Idea Scout 4: Error alert",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "8e9b0af8-bc9b-4b97-8fd9-7f48eef16b07",
+      "name": "When the AI Idea Scout fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turns n8n's error details into a short, readable alert email.\n// Change this to the address that should receive alerts:\nconst ALERT_EMAIL = 'YOUR_EMAIL@example.com';\n\nconst e = $input.first().json;\nconst wf = (e.workflow && e.workflow.name) || 'Unknown workflow';\nconst ex = e.execution || {};\nconst err = ex.error || {};\nconst node = ex.lastNodeExecuted || (err.node && err.node.name) || 'unknown step';\nconst message = err.message || 'No error message';\nconst when = new Date().toLocaleString('en-GB', { timeZone: 'Europe/Berlin' });\nconst esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n\nreturn [{ json: {\n  to: ALERT_EMAIL,\n  subject: `n8n alert: \"${wf}\" failed at \"${node}\"`,\n  html: `<div style=\"font-family:Arial,sans-serif;font-size:14px;color:#222\">\n<p><b>The AI Idea Scout had an error.</b></p>\n<table style=\"border-collapse:collapse\">\n<tr><td style=\"padding:4px 12px 4px 0;color:#666\">Workflow</td><td>${esc(wf)}</td></tr>\n<tr><td style=\"padding:4px 12px 4px 0;color:#666\">Failed step</td><td>${esc(node)}</td></tr>\n<tr><td style=\"padding:4px 12px 4px 0;color:#666\">Error</td><td>${esc(message)}</td></tr>\n<tr><td style=\"padding:4px 12px 4px 0;color:#666\">Time</td><td>${esc(when)}</td></tr>\n</table>\n${ex.url ? `<p><a href=\"${ex.url}\">Open the failed run in n8n</a></p>` : ''}\n<p><b>Where to look first:</b></p>\n<ul>\n<li><b>find_open_ideas</b>, <b>save_idea</b>, <b>Get all ideas</b>, <b>Update status in Notion</b> or <b>Get idea details</b> failed: check that the AI idea backlog in Notion is still shared with the n8n connection.</li>\n<li><b>Email</b> steps failed: the Gmail connection may need to be reconnected in n8n (Credentials → Gmail account).</li>\n<li><b>OpenAI</b> steps or <b>Choose top 5 (AI)</b> failed: check the OpenAI API key and that the account still has credit.</li>\n<li><b>Check decision</b> failed: the decision link was changed or used without the correct token. No status was changed.</li>\n</ul>\n</div>`,\n}}];\n"
+      },
+      "id": "9a2a49eb-018a-4e7c-9941-e57cd48dca9c",
+      "name": "Write the alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "d884d036-3166-47dd-990e-bb50bb9704a9",
+      "name": "Email the alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "When the AI Idea Scout fails": {
+      "main": [
+        [
+          {
+            "node": "Write the alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the alert": {
+      "main": [
+        [
+          {
+            "node": "Email the alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

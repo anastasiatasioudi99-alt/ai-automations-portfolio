@@ -38,8 +38,8 @@ Four workflows collect every idea from a shared inbox, let **AI turn it into a s
 ```
 index.html                         the portfolio page (one file, screenshots included)
 workflows/
-  onboarding-buddy/                chat + wiki workflow, error alert workflow, prompt, README
-  ai-idea-scout/                   intake chat, weekly digest, decision workflow, prompt, README
+  onboarding-buddy/                chat + wiki workflow, error alert workflow, prompt, chat design, README
+  ai-idea-scout/                   intake chat, weekly digest, decision workflow, error alert, prompt, chat design, README
   marketing-content-organizer/     workflows 01–04, README
 ```
 

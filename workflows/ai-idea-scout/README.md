@@ -27,7 +27,10 @@ Only the connector nodes change between the two columns. The logic, prompts and 
 
 1. **Intake chat**: Chat Trigger → AI agent (with memory) → tools `find_open_ideas` (duplicate check) and `save_idea`, both native Notion tool nodes. The chat has its own AI Adoption Hub look (violet header, spark mark, speech-bubble messages, centred layout), set with the *Custom Chat Styling* option of the chat trigger. The CSS is in `chat_style.css`.
 2. **Weekly digest**: every Monday 8:00 → read backlog → collect all open ideas → **AI chooses the top 5** (guided by the priority score, grouping ideas that automate the same task) and writes one reason per idea plus a short intro → the email is built and checked (only real IDs are accepted) → email to the Hub lead with decision links.
-3. **Decision and feedback**: decision link → check token → update status in Notion → email the employee → show a confirmation page.
+3. **Decision and feedback**: decision link → check token → update status in Notion (Notion node) → email the employee → show a confirmation page.
+4. **Error alert**: if any of the three workflows fails, an Error Trigger writes a short alert (which workflow, which step, what went wrong, where to look first) and emails it, so problems never go unnoticed.
+
+The agent saves **hours per week for one person**; the backlog multiplies by the number of people. The instructions and the field description in `save_idea` both say this explicitly, so a team total is never stored by mistake.
 
 ### Design choice: the AI collects facts, fixed rules score them, the AI then compares
 
@@ -154,13 +157,15 @@ Then connect the database to your Notion integration (••• menu → Connect
 
 ### 2. Import the workflows into n8n
 
-1. In n8n: **Create workflow → ••• → Import from file**. Import the three JSON files one at a time.
+1. In n8n: **Create workflow → ••• → Import from file**. Import the four JSON files one at a time.
 2. In every OpenAI, Notion and Gmail node, select your credentials. All Notion steps use n8n's own Notion nodes (the agent's tools `find_open_ideas` and `save_idea` are Notion tool nodes), so one Notion credential is enough.
 3. The database ID is already filled in everywhere (`42634631c8878159a79ee48fb5197c7c`). If you use a different database, replace this ID in **find_open_ideas**, **save_idea** and **Get all ideas** (workflow 2).
 4. In workflow 2, node **Prepare open ideas**, change the three settings at the top: `HUB_LEAD_EMAIL`, `N8N_BASE_URL`, `DECISION_TOKEN`.
 5. In workflow 3, node **Check decision**, set the same `DECISION_TOKEN`.
-6. Activate all three workflows.
-7. Open the **When chat message received** node in workflow 1 and copy the **Chat URL**. That is the page employees use.
+6. In workflow 4, node **Write the alert**, change `ALERT_EMAIL` to the address that should receive alerts.
+7. In workflows 1, 2 and 3, open **••• → Settings** and choose **AI Idea Scout 4: Error alert** as the *Error workflow*.
+8. Publish all four workflows.
+9. Open the **When chat message received** node in workflow 1 and copy the **Chat URL**. That is the page employees use.
 
 Gmail needs a Google OAuth credential with the Gmail API enabled in your Google Cloud project.
 
