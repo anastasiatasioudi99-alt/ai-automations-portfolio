@@ -1,0 +1,230 @@
+{
+  "name": "Trade Fair Assistant 3 - Error handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "2e35ca0f-f2d9-4e6b-ae02-fbc8e01878c6",
+      "name": "When a workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "31b17c24-c0a2-4655-a2b9-e9a3e1a2bc07",
+              "name": "adminEmail",
+              "value": "PASTE_ADMIN_EMAIL_HERE",
+              "type": "string"
+            },
+            {
+              "id": "1cfbb80e-0d91-493a-a48c-ba11f591f3a3",
+              "name": "spreadsheetId",
+              "value": "PASTE_YOUR_GOOGLE_SHEET_ID_HERE",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c3b98c17-28cb-4dd9-aade-b16c1bff2045",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Handles both kinds of failure: during a run, and when a trigger cannot start.\nconst data = $('When a workflow fails').first().json;\nconst settings = $('Settings').first().json;\nconst run = data.execution ?? {};\nconst err = run.error ?? data.trigger?.error ?? {};\nconst one = (v, max) => String(v ?? '').replace(/\\s+/g, ' ').trim().slice(0, max);\nconst esc = v => String(v ?? '').replace(/[&<>\"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\n\nconst info = {\n  created_at: $now.toFormat('yyyy-MM-dd HH:mm'),\n  workflow: one(data.workflow?.name, 120) || 'Unknown workflow',\n  failed_step: one(run.lastNodeExecuted ?? err.node?.name, 120) || 'Trigger',\n  error_message: one([err.message, err.description].filter(Boolean).join(' '), 600) || 'No error message',\n  execution_id: one(run.id, 40),\n  execution_url: one(run.url, 400),\n  status: 'Open',\n};\nconst m = info.error_message.toLowerCase();\nconst hint = /credential|oauth|unauthori[sz]ed|\\b401\\b|invalid_grant|token.*(expired|revoked)/.test(m) ? 'Reconnect the credential used in the failed step.'\n  : /rate limit|\\b429\\b|quota/.test(m) ? 'A usage limit was reached. Wait, or check the plan of the service.'\n  : /timeout|etimedout|econnreset|\\b50[234]\\b/.test(m) ? 'The service did not answer. Run it again later.'\n  : 'Open the execution and look at the failed step.';\n\nconst line = (a, b) => `<tr><td style=\"padding:4px 12px 4px 0;color:#555;vertical-align:top\">${a}</td><td style=\"padding:4px 0\">${b}</td></tr>`;\nconst html = `<div style=\"font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#222;max-width:640px\">\n<h2 style=\"font-size:18px;margin:0 0 12px;color:#A32D2D\">${esc(info.workflow)} failed</h2>\n<table style=\"border-collapse:collapse;font-size:14px\">${line('Time', esc(info.created_at))}${line('Failed step', esc(info.failed_step))}${line('Error', esc(info.error_message))}${line('What to do', esc(hint))}</table>\n${/^https?:\\/\\//.test(info.execution_url) ? `<p><a href=\"${esc(info.execution_url)}\" style=\"color:#185FA5\">Open the execution in n8n</a></p>` : ''}</div>`;\nreturn [{ json: { row: info, to: settings.adminEmail, subject: `n8n error: ${info.workflow} (${info.failed_step})`, html } }];"
+      },
+      "id": "d2077ade-7ac4-428c-a363-dd2a174ba3cd",
+      "name": "Format error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Passes only the list columns to Google Sheets.\nreturn [{ json: $('Format error').first().json.row }];"
+      },
+      "id": "345606fc-7a72-4322-a2df-24b5941b4d68",
+      "name": "Prepare list entry",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Settings').first().json.spreadsheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Errors"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "249f6d5e-abea-4d27-a4b4-3c3bba778d45",
+      "name": "Log error",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        880,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Format error').first().json.to }}",
+        "subject": "={{ $('Format error').first().json.subject }}",
+        "emailType": "html",
+        "message": "={{ $('Format error').first().json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "e02d727a-bf28-4296-a440-2a386cb0e2a7",
+      "name": "Alert admin",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1100,
+        300
+      ],
+      "webhookId": "5f3629a8-43aa-4f95-af61-d89686705451",
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "content": "## Set up this workflow\n1. **Settings**: add the admin email and your Google Sheet ID.\n2. Choose your credentials in **Log error** and **Alert admin**.\n3. The Google Sheet needs a tab named **Errors**.\n4. In workflow 1, choose this workflow under **Workflow settings > Error workflow**.\n\nn8n starts this only for live runs, not for test runs in the editor.",
+        "height": 380,
+        "width": 360,
+        "color": 4
+      },
+      "id": "1535afe2-8d62-4f99-ac25-4bc8564e0643",
+      "name": "Note: setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Log first, then alert\nThe error is saved before the email goes out. If Google Sheets is down, the email is still sent.",
+        "height": 320,
+        "width": 1120,
+        "color": 7
+      },
+      "id": "0b31f2bc-71aa-4d93-a1fd-c52491b70a91",
+      "name": "Note: flow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        160
+      ]
+    }
+  ],
+  "connections": {
+    "When a workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Format error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format error": {
+      "main": [
+        [
+          {
+            "node": "Prepare list entry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare list entry": {
+      "main": [
+        [
+          {
+            "node": "Log error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log error": {
+      "main": [
+        [
+          {
+            "node": "Alert admin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin"
+  },
+  "tags": []
+}

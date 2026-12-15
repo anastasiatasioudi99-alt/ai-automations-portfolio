@@ -31,6 +31,13 @@ Four workflows collect every idea from a shared inbox, let **AI turn it into a s
 **Tools:** n8n, OpenAI, Gmail, Google Sheets
 **Workflows:** [`workflows/marketing-content-organizer`](workflows/marketing-content-organizer)
 
+### 4. Trade Fair Assistant
+After every trade fair, salespeople polish messy notes and research companies by hand, and everyone scores leads differently.
+A chat assistant turns messy notes into structured leads and **asks when something important is missing**. An **AI agent researches each company** on the web with sources, **fixed rules calculate a score** from 0 to 100, and the salesperson gets one email per lead with a draft follow-up. Every lead is saved in Google Sheets, and a separate error workflow logs problems and alerts the admin.
+
+**Tools:** n8n, OpenAI, Tavily, Gmail, Google Sheets
+**Workflows:** [`workflows/trade-fair-assistant`](workflows/trade-fair-assistant)
+
 ---
 
 ## Repository structure
@@ -41,13 +48,14 @@ workflows/
   onboarding-buddy/                chat + wiki workflow, error alert workflow, prompt, chat design, README
   ai-idea-scout/                   intake chat, weekly digest, decision workflow, error alert, prompt, chat design, README
   marketing-content-organizer/     workflows 01–04, README
+  trade-fair-assistant/            main chat, lead processing, error handler, README
 ```
 
 ## How to try a workflow
 
 1. In n8n, create a new workflow and choose **⋯ → Import from file**.
 2. Select one of the `.json` files.
-3. Add your own credentials (OpenAI, Notion, Atlassian, Google). **No credentials or API keys are included in this repository.**
+3. Add your own credentials (OpenAI, Notion, Atlassian, Google, Tavily). **No credentials or API keys are included in this repository.**
 4. Follow the setup steps in the README of each project folder.
 
-All companies in these projects (Meridian Group, Train Today) are fictional, and all people and email addresses in the test data are made up.
+Meridian Group and Train Today are fictional companies, and all people and email addresses in the test data are made up. The Trade Fair Assistant example names Kärcher, a real company with no connection to this project, only so that the web research has something to find. The contact and the conversation are invented.
