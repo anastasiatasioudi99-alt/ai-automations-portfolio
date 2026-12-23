@@ -1,0 +1,32 @@
+Task,No,Checklist,Owner,Oversight,Handled by,Task Type,Days from Start,Notes
+Verify that all required employee information has been provided,1,General,System,Full automation,Prototype,Data check,-14,"Done by the intake form: every field is required, including the home address."
+"Create the employee record in Personio (upload CV, upload contract, enter employee data)",2,General,HR,Human in the loop,Person,Record,-10,"Also needs contract type, days of leave and emergency contact."
+Request creation of the company email account (also creates the Google Workspace account),3,General,IT,Human on the loop,Prototype,Access request,-7,Must be finished before tasks 8 and 9.
+Request access to Slack,4,General,IT,Human on the loop,Prototype,Access request,-5,
+Request access to Notion,5,General,IT,Human on the loop,Prototype,Access request,-5,
+Request access to Personio (user type: regular employee),6,General,IT,Human on the loop,Prototype,Access request,-5,
+Request access to NordPass,7,General,IT,Human on the loop,Prototype,Access request,-5,
+Request access to voiio: email the voiio account manager with the new company email address,8,General,HR,Human in the loop,Person,Access request,-4,"Only after task 3 is done, because the company email must exist."
+Request access to DataGuard: email the DataGuard account manager with the new company email address,9,General,HR,Human in the loop,Person,Access request,-4,"Only after task 3 is done, because the company email must exist."
+"Send the welcome package to the home address (mousepad, lanyard, sticker set, welcome letter)",10,General,HR,Entirely human,Person,Physical,-7,
+Send a welcome email to the new employee with first-day information,11,General,HR,Human in the loop,Prototype,Message,-3,"Drafted by the Communication Agent, sent after HR approves."
+Notify the employee's manager that onboarding has started,12,General,System,Full automation,Prototype,Message,-14,
+Announce the new employee in the #general Slack channel on their first day,13,General,HR,Human in the loop,Prototype,Message,0,"Drafted by the Communication Agent, approved by HR, posted by the daily follow-up on the first day."
+Schedule a welcome meeting with HR and the CEO for the first day,14,General,HR,Human in the loop,Person,Meeting,-3,The meeting itself is on the first day.
+Schedule the mandatory IT security awareness training,15,General,HR,Human on the loop,Person,Training,3,
+Schedule the mandatory Code of Conduct & Compliance training,16,General,HR,Human on the loop,Person,Training,3,
+Confirm that all required onboarding tasks have been completed before the end of the first week,17,General,HR,Human on the loop,Prototype,Completion check,4,The daily follow-up lists what is open. HR sets this task to Done once nothing else is due.
+Schedule a one-week check-in meeting with the employee,18,General,HR,Human on the loop,Person,Meeting,3,The meeting itself is one week after the start date.
+Request access to HubSpot Marketing Hub,19,Marketing,Head of Marketing,Human on the loop,Prototype,Access request,-2,
+Request access to a Canva Pro license,20,Marketing,Head of Marketing,Human on the loop,Prototype,Access request,-2,
+Request access to Buffer,21,Marketing,Head of Marketing,Human on the loop,Prototype,Access request,-2,
+Request access to Google Ad Manager,22,Marketing,Head of Marketing,Human on the loop,Prototype,Access request,-2,
+Request access to the marketing vault in NordPass,23,Marketing,IT,Human on the loop,Prototype,Access request,-2,
+Add the employee to the Slack user group @marketing-team,24,Marketing,HR,Human on the loop,Person,Assignment,0,
+Schedule an introduction meeting with the Head of Marketing on the first day,25,Marketing,HR,Human on the loop,Person,Meeting,-3,The meeting itself is on the first day.
+Assign an onboarding buddy from the marketing team,26,Marketing,Head of Marketing,Entirely human,Person,Assignment,-5,
+Send link to Brand Guidelines & Corporate Identity material in Notion,27,Marketing,System,Full automation,Prototype,Message,0,Added to the welcome email as a fixed line.
+Assign the GDPR for Marketing training in DataGuard,28,Marketing,HR,Human on the loop,Person,Training,2,"Only after task 9 is done, because the employee needs DataGuard access."
+Schedule a product and service portfolio introduction with a Product Manager,29,Marketing,HR,Human on the loop,Person,Meeting,3,
+Confirm that all marketing-specific system access has been granted before the first day,30,Marketing,HR,Human on the loop,Prototype,Completion check,-1,The daily follow-up lists open access requests. HR sets this task to Done once tasks 19 to 23 are done.
+Schedule a department-specific check-in with the Head of Marketing after two weeks,31,Marketing,HR,Human on the loop,Person,Meeting,7,The meeting itself is two weeks after the start date.

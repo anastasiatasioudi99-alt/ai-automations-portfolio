@@ -1,0 +1,964 @@
+{
+  "name": "Onboarding Coordinator 1: Intake and planning",
+  "nodes": [
+    {
+      "id": "3b469b32-b774-4cb8-8a73-4da5f3e194d1",
+      "name": "On form submission",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "formTitle": "New employee onboarding",
+        "formDescription": "For HR. Fill in every field to start the onboarding. Use sample data only.",
+        "formFields": {
+          "values": [
+            {
+              "fieldName": "fullName",
+              "fieldLabel": "Full name",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldName": "personalEmail",
+              "fieldLabel": "Personal email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldName": "companyEmail",
+              "fieldLabel": "Company email (planned address)",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldName": "homeAddress",
+              "fieldLabel": "Home address (for the welcome package)",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldName": "department",
+              "fieldLabel": "Department",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Marketing"
+                  },
+                  {
+                    "option": "Sales"
+                  },
+                  {
+                    "option": "HR"
+                  },
+                  {
+                    "option": "IT"
+                  },
+                  {
+                    "option": "Finance"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldName": "role",
+              "fieldLabel": "Role",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldName": "leadsPeople",
+              "fieldLabel": "Will this person manage other people?",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "No"
+                  },
+                  {
+                    "option": "Yes"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldName": "manager",
+              "fieldLabel": "Manager's name",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldName": "managerEmail",
+              "fieldLabel": "Manager's email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldName": "startDate",
+              "fieldLabel": "Start date",
+              "fieldType": "date",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "webhookId": "b462ade1-ebb3-4575-a4f3-728ccd1bb762"
+    },
+    {
+      "id": "96d73869-7342-44a3-9194-54c1c85adde0",
+      "name": "Is there a checklist for this role?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "e3917f7f-8dfb-46a6-8690-1a89def49d47",
+              "leftValue": "={{ $json.department }}",
+              "rightValue": "Marketing",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "b7d15ba2-80e9-415b-b372-d821b574b5da",
+              "leftValue": "={{ $json.leadsPeople }}",
+              "rightValue": "No",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "86f17f49-5b32-4261-bd80-f8eeb1b94a16",
+              "leftValue": "={{ DateTime.fromISO($json.startDate) >= $today }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "f841178c-7d4e-4e53-8940-502a8616a9bc",
+      "name": "Show: HR handles this one",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        480,
+        620
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "Please handle this onboarding manually",
+        "completionMessage": "Nothing was created or sent. The prototype covers Marketing roles without managerial responsibilities, with a start date of today or later.",
+        "options": {}
+      },
+      "webhookId": "db56eac1-8903-493c-af53-d50355d0e447"
+    },
+    {
+      "id": "dbd4b896-b766-443c-9f70-2245462aa01d",
+      "name": "Save employee",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "create",
+        "dataSourceId": {
+          "__rl": true,
+          "value": "43d34631-c887-810c-8e83-000b8d7baa80",
+          "mode": "list",
+          "cachedResultName": "New Employees"
+        },
+        "title": "={{ $json.fullName }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Personal Email|email",
+              "emailValue": "={{ $json.personalEmail }}"
+            },
+            {
+              "key": "Company Email|email",
+              "emailValue": "={{ $json.companyEmail }}"
+            },
+            {
+              "key": "Home Address|rich_text",
+              "textContent": "={{ $json.homeAddress }}"
+            },
+            {
+              "key": "Department|select",
+              "selectValue": "={{ $json.department }}"
+            },
+            {
+              "key": "Role|rich_text",
+              "textContent": "={{ $json.role }}"
+            },
+            {
+              "key": "Manager|rich_text",
+              "textContent": "={{ $json.manager }}"
+            },
+            {
+              "key": "Manager Email|email",
+              "emailValue": "={{ $json.managerEmail }}"
+            },
+            {
+              "key": "Start Date|date",
+              "includeTime": false,
+              "date": "={{ $json.startDate }}"
+            },
+            {
+              "key": "Welcome Email|select",
+              "selectValue": "Open"
+            },
+            {
+              "key": "Announcement|select",
+              "selectValue": "Open"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "138df4c3-a422-4778-9135-35d5db7072ea",
+      "name": "Get checklists",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "dataSourceId": {
+          "__rl": true,
+          "value": "43d34631-c887-8103-b1a8-000b5ec069c2",
+          "mode": "list",
+          "cachedResultName": "Checklist Templates"
+        },
+        "returnAll": true,
+        "options": {},
+        "filterType": "manual",
+        "matchType": "anyFilter",
+        "filters": {
+          "conditions": [
+            {
+              "key": "Checklist|select",
+              "condition": "equals",
+              "optionValue": "General"
+            },
+            {
+              "key": "Checklist|select",
+              "condition": "equals",
+              "optionValue": "={{ $('On form submission').first().json.department }}"
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "7a80f77d-04ba-4bd9-9d7a-2a0e81715a3a",
+      "name": "Prepare tasks",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        960,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0a15057e-36ef-4f4a-a45b-0eff29abd91b",
+              "name": "task",
+              "value": "={{ $json.property_task }}",
+              "type": "string"
+            },
+            {
+              "id": "6771b867-a49a-45d0-b334-d104ab5fc285",
+              "name": "no",
+              "value": "={{ $json.property_no }}",
+              "type": "number"
+            },
+            {
+              "id": "b6030836-8180-4b11-8fdf-e75124039b33",
+              "name": "owner",
+              "value": "={{ $json.property_owner }}",
+              "type": "string"
+            },
+            {
+              "id": "21d205ea-e1dd-4681-9180-ef5e79a618dc",
+              "name": "checklist",
+              "value": "={{ $json.property_checklist }}",
+              "type": "string"
+            },
+            {
+              "id": "77dfc734-7f04-42a6-b472-7663d34be852",
+              "name": "oversight",
+              "value": "={{ $json.property_oversight }}",
+              "type": "string"
+            },
+            {
+              "id": "565ff4be-7afb-493e-9eb8-c3f0eaaae85a",
+              "name": "taskType",
+              "value": "={{ $json.property_task_type }}",
+              "type": "string"
+            },
+            {
+              "id": "cd2d7843-878f-47af-98f0-e1610f5a514f",
+              "name": "handledBy",
+              "value": "={{ $json.property_handled_by }}",
+              "type": "string"
+            },
+            {
+              "id": "80ca9653-bfd4-4469-8517-5c24f7059ee3",
+              "name": "dueDate",
+              "value": "={{ DateTime.max(DateTime.fromISO($('On form submission').first().json.startDate).plus({ days: $json.property_days_from_start }), DateTime.now().startOf('day')).toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "f8e9aaa7-b48c-45f1-a098-065cacaa31f7",
+              "name": "status",
+              "value": "={{ $json.property_handled_by !== 'Prototype' ? 'Open' : ($json.property_task_type === 'Access request' ? 'Requested' : ([1, 12].includes($json.property_no) ? 'Done' : 'Open')) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4cc69c24-5b74-4839-b5ba-b02ec806eb83",
+      "name": "Keep access requests",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        1240,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "8cd15082-b455-4ef7-98fd-7fdfdc548e62",
+              "leftValue": "={{ $json.taskType }}",
+              "rightValue": "Access request",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "33fdd139-cf2b-4b90-94c5-0b4693d89ba7",
+              "leftValue": "={{ $json.handledBy }}",
+              "rightValue": "Prototype",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "089e8bf7-a016-46ea-b9f1-ed7e07cc1136",
+      "name": "Write request lines",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1460,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "73f72323-28a4-4ce1-87f3-5df71e511766",
+              "name": "owner",
+              "value": "={{ $json.owner }}",
+              "type": "string"
+            },
+            {
+              "id": "828d10a6-6218-44b9-872c-a506408596d6",
+              "name": "line",
+              "value": "=- {{ $json.task }} (needed by {{ $json.dueDate }})",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a62af902-0d0d-47f8-8098-e4efc04133f9",
+      "name": "Group by owner",
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        1680,
+        0
+      ],
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "concatenate",
+              "field": "line",
+              "separateBy": "\n"
+            }
+          ]
+        },
+        "fieldsToSplitBy": "owner",
+        "options": {}
+      }
+    },
+    {
+      "id": "4df46740-7382-46a5-9bc2-9b849a24b5ab",
+      "name": "Find owner address",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        1900,
+        0
+      ],
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "dataSourceId": {
+          "__rl": true,
+          "value": "43d34631-c887-81f8-a3a7-000b6a6665cc",
+          "mode": "list",
+          "cachedResultName": "Contacts"
+        },
+        "returnAll": true,
+        "options": {},
+        "filterType": "manual",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "key": "Owner|title",
+              "condition": "equals",
+              "richTextValue": "={{ $json.owner }}"
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "f9eb5bd0-6a39-4022-9f0b-fe7c5853b067",
+      "name": "Send access requests",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2120,
+        0
+      ],
+      "parameters": {
+        "sendTo": "={{ $json.property_email }}",
+        "subject": "=Access requests for {{ $('On form submission').first().json.fullName }} (starts {{ $('On form submission').first().json.startDate }})",
+        "emailType": "text",
+        "message": "=Hello,\n\n{{ $('On form submission').first().json.fullName }} joins us as {{ $('On form submission').first().json.role }} in {{ $('On form submission').first().json.department }} on {{ $('On form submission').first().json.startDate }}. So that everything works on the first day, please set up the following:\n\n{{ $('Group by owner').item.json.concatenated_line }}\n\nCompany email: {{ $('On form submission').first().json.companyEmail }}\n\nPlease set each task to Done in the Onboarding Tasks table in Notion when it is finished.\n\nThank you\nHR team, Train Today",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "webhookId": "778919ca-dbe2-4fb7-9100-2eb4e62f9099"
+    },
+    {
+      "id": "b70e193f-0f0a-491b-99f2-d167bdfff5ce",
+      "name": "Notify manager",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1240,
+        300
+      ],
+      "parameters": {
+        "sendTo": "={{ $('On form submission').first().json.managerEmail }}",
+        "subject": "=Onboarding has started for {{ $('On form submission').first().json.fullName }}",
+        "emailType": "text",
+        "message": "=Hello {{ $('On form submission').first().json.manager }},\n\nThe onboarding of {{ $('On form submission').first().json.fullName }} ({{ $('On form submission').first().json.role }}) has started. The first day is {{ $('On form submission').first().json.startDate }}.\n\nThe access requests have been sent. You can follow the progress in the Onboarding Tasks table in Notion.\n\nBest regards\nHR team, Train Today",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "executeOnce": true,
+      "webhookId": "969e12c1-23da-4061-bee6-5c8bacff1419"
+    },
+    {
+      "id": "313db3a6-3a2b-473e-aff8-baee9b981c69",
+      "name": "Create tasks",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        1240,
+        600
+      ],
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "create",
+        "dataSourceId": {
+          "__rl": true,
+          "value": "43d34631-c887-8157-be59-000b2c99ba49",
+          "mode": "list",
+          "cachedResultName": "Onboarding Tasks"
+        },
+        "title": "={{ $json.task }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Employee|rich_text",
+              "textContent": "={{ $('On form submission').first().json.fullName }}"
+            },
+            {
+              "key": "Status|select",
+              "selectValue": "={{ $json.status }}"
+            },
+            {
+              "key": "Owner|select",
+              "selectValue": "={{ $json.owner }}"
+            },
+            {
+              "key": "Due Date|date",
+              "includeTime": false,
+              "date": "={{ $json.dueDate }}"
+            },
+            {
+              "key": "Checklist|select",
+              "selectValue": "={{ $json.checklist }}"
+            },
+            {
+              "key": "Oversight|select",
+              "selectValue": "={{ $json.oversight }}"
+            },
+            {
+              "key": "Task Type|select",
+              "selectValue": "={{ $json.taskType }}"
+            },
+            {
+              "key": "No|number",
+              "numberValue": "={{ $json.no }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "d2694c77-934a-4699-bd63-0cac6f1e49d7",
+      "name": "Start Communication Agent",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1480,
+        600
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "pageId": "={{ $('Save employee').first().json.id }}",
+            "fullName": "={{ $('On form submission').first().json.fullName }}",
+            "personalEmail": "={{ $('On form submission').first().json.personalEmail }}",
+            "department": "={{ $('On form submission').first().json.department }}",
+            "role": "={{ $('On form submission').first().json.role }}",
+            "manager": "={{ $('On form submission').first().json.manager }}",
+            "startDate": "={{ $('On form submission').first().json.startDate }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "pageId",
+              "displayName": "pageId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "fullName",
+              "displayName": "fullName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "personalEmail",
+              "displayName": "personalEmail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "department",
+              "displayName": "department",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "role",
+              "displayName": "role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "manager",
+              "displayName": "manager",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "startDate",
+              "displayName": "startDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "8c6a2763-801a-4400-ae55-c8554b3641aa",
+      "name": "Show: onboarding started",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1720,
+        600
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "Onboarding started",
+        "completionMessage": "The tasks are in Notion and the access requests are sent. HR will receive an email to review the welcome texts.",
+        "options": {}
+      },
+      "executeOnce": true,
+      "webhookId": "9b626046-276c-4757-ab26-854d686bffb1"
+    },
+    {
+      "id": "b8be05ff-fcf0-4ca1-9a0a-a25c87253509",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        60
+      ],
+      "parameters": {
+        "content": "## 1. HR fills in the form\nEvery field is required, so nothing can be missing.\n\n**Full automation:** no AI is needed to check a form.",
+        "height": 220,
+        "width": 260,
+        "color": 4
+      }
+    },
+    {
+      "id": "38d82f19-5155-4d80-97bf-1f63d7ffb050",
+      "name": "Note 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        210,
+        60
+      ],
+      "parameters": {
+        "content": "## 2. Is there a checklist?\nOnly Marketing roles without managerial responsibilities have one. All other cases go back to HR.",
+        "height": 220,
+        "width": 240,
+        "color": 4
+      }
+    },
+    {
+      "id": "308f648d-1ad9-4bdc-95fc-dc098365a595",
+      "name": "Note 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        460,
+        40
+      ],
+      "parameters": {
+        "content": "## 3. Save and plan\nSaves the employee and reads both checklists from **Notion**. HR can change a task there without touching n8n.\n\nDue date = start date plus \"Days from Start\", but never in the past.",
+        "height": 230,
+        "width": 640,
+        "color": 4
+      }
+    },
+    {
+      "id": "c8224741-acc7-47f9-80f2-8d4e3b052b08",
+      "name": "Note 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        -170
+      ],
+      "parameters": {
+        "content": "## 4. Access requests (human on the loop)\nOne email per owner, not one per tool. The addresses come from the Contacts table in Notion.",
+        "height": 150,
+        "width": 1100,
+        "color": 5
+      }
+    },
+    {
+      "id": "fb9d5036-3533-4a8c-af29-02571e8fda68",
+      "name": "Note 5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1420,
+        290
+      ],
+      "parameters": {
+        "content": "## 5. Manager\nA fixed text, so it goes out by itself.",
+        "height": 140,
+        "width": 300,
+        "color": 5
+      }
+    },
+    {
+      "id": "1f43cb1e-2a7c-408d-9a9b-d75b91120b1c",
+      "name": "Note 6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        790
+      ],
+      "parameters": {
+        "content": "## 6. Task list and hand-over\nCreates one Notion task per checklist item (31), then starts workflow 2. It doesn't wait for HR's approval there.",
+        "height": 130,
+        "width": 760,
+        "color": 5
+      }
+    }
+  ],
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Is there a checklist for this role?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is there a checklist for this role?": {
+      "main": [
+        [
+          {
+            "node": "Save employee",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Show: HR handles this one",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save employee": {
+      "main": [
+        [
+          {
+            "node": "Get checklists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get checklists": {
+      "main": [
+        [
+          {
+            "node": "Prepare tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare tasks": {
+      "main": [
+        [
+          {
+            "node": "Keep access requests",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify manager",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Create tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep access requests": {
+      "main": [
+        [
+          {
+            "node": "Write request lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write request lines": {
+      "main": [
+        [
+          {
+            "node": "Group by owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group by owner": {
+      "main": [
+        [
+          {
+            "node": "Find owner address",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find owner address": {
+      "main": [
+        [
+          {
+            "node": "Send access requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create tasks": {
+      "main": [
+        [
+          {
+            "node": "Start Communication Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Communication Agent": {
+      "main": [
+        [
+          {
+            "node": "Show: onboarding started",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin"
+  },
+  "pinData": {},
+  "active": false,
+  "tags": []
+}

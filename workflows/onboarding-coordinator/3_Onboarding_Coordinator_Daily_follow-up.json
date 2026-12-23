@@ -1,0 +1,737 @@
+{
+  "name": "Onboarding Coordinator 3: Daily follow-up",
+  "nodes": [
+    {
+      "id": "ec3de984-742e-454e-a136-d919c7cb6804",
+      "name": "Every day at 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e1276bee-2a69-4f98-b642-9b997587aad1",
+      "name": "Run a test now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        400
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "d65591b0-c3f0-41c8-af5b-eeaa12d0c060",
+      "name": "Find due announcements",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        260,
+        100
+      ],
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "dataSourceId": {
+          "__rl": true,
+          "value": "43d34631-c887-810c-8e83-000b8d7baa80",
+          "mode": "list",
+          "cachedResultName": "New Employees"
+        },
+        "returnAll": true,
+        "options": {},
+        "filterType": "manual",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "key": "Announcement|select",
+              "condition": "equals",
+              "optionValue": "Approved"
+            },
+            {
+              "key": "Start Date|date",
+              "condition": "on_or_before",
+              "dateValue": "={{ $today.toFormat('yyyy-MM-dd') }}"
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "f9b1460e-1ec4-4a0a-8d84-7fed42435490",
+      "name": "Post announcement",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        500,
+        100
+      ],
+      "parameters": {
+        "authentication": "accessToken",
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0CTN1ZUNFN",
+          "mode": "list",
+          "cachedResultName": "neuer-channel"
+        },
+        "messageType": "text",
+        "text": "={{ $json.property_announcement_text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "webhookId": "8628bf87-8cca-431f-b937-9db926c4b0e7"
+    },
+    {
+      "id": "3659132e-315a-40e9-ab8c-5fb6048269fe",
+      "name": "Mark as posted",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        740,
+        100
+      ],
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": {
+          "__rl": true,
+          "value": "={{ $('Find due announcements').item.json.id }}",
+          "mode": "id"
+        },
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Announcement|select",
+              "selectValue": "Posted"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "62628173-bfd3-4f24-a16d-89ee17489b4f",
+      "name": "Find announcement task",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        980,
+        100
+      ],
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "dataSourceId": {
+          "__rl": true,
+          "value": "43d34631-c887-8157-be59-000b2c99ba49",
+          "mode": "list",
+          "cachedResultName": "Onboarding Tasks"
+        },
+        "returnAll": true,
+        "options": {},
+        "filterType": "manual",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "key": "Employee|rich_text",
+              "condition": "equals",
+              "richTextValue": "={{ $('Find due announcements').item.json.name }}"
+            },
+            {
+              "key": "No|number",
+              "condition": "equals",
+              "numberValue": 13
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "c9edb914-c388-44fb-96d9-8f47cf8ff3d2",
+      "name": "Mark announcement as done",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        1220,
+        100
+      ],
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Status|select",
+              "selectValue": "Done"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "cfbd4063-8c88-44e8-bbc7-e0e72d069dc0",
+      "name": "Get open tasks",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        260,
+        520
+      ],
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "dataSourceId": {
+          "__rl": true,
+          "value": "43d34631-c887-8157-be59-000b2c99ba49",
+          "mode": "list",
+          "cachedResultName": "Onboarding Tasks"
+        },
+        "returnAll": true,
+        "options": {},
+        "filterType": "manual",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "key": "Status|select",
+              "condition": "does_not_equal",
+              "optionValue": "Done"
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "8fea22c5-6a4b-4272-9fef-7aefb58c75e6",
+      "name": "Write task lines",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        500,
+        520
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0b2d29c4-89e8-4dbd-884d-ec74a8f45c4d",
+              "name": "owner",
+              "value": "={{ $json.property_owner }}",
+              "type": "string"
+            },
+            {
+              "id": "d79c555e-e004-4de5-acbc-c23c07e3913f",
+              "name": "employee",
+              "value": "={{ $json.property_employee }}",
+              "type": "string"
+            },
+            {
+              "id": "9d8fb23d-08c2-4e76-b362-b4e491da9331",
+              "name": "line",
+              "value": "=- {{ $json.property_employee }}: {{ $json.property_task }} (due {{ $json.property_due_date.start.slice(0, 10) }}, {{ $json.property_status }})",
+              "type": "string"
+            },
+            {
+              "id": "1d1119aa-6224-44c2-b873-4f9fdd8cb6c4",
+              "name": "overdue",
+              "value": "={{ $json.property_due_date.start.slice(0, 10) < $today.toFormat('yyyy-MM-dd') ? 1 : 0 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "69e9662d-af61-4255-ab6e-b31b498c6792",
+      "name": "Keep overdue tasks",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        760,
+        420
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "491e548e-cbcf-499b-a6cf-8a1e7b701704",
+              "leftValue": "={{ $json.overdue }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "63ccf45e-ba68-43ad-a845-907a3b1dc854",
+      "name": "Group by owner",
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        1000,
+        420
+      ],
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "concatenate",
+              "field": "line",
+              "separateBy": "\n"
+            }
+          ]
+        },
+        "fieldsToSplitBy": "owner",
+        "options": {}
+      }
+    },
+    {
+      "id": "95ca0890-c882-4a6a-88b6-0dacefc639d2",
+      "name": "Find owner address",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        1240,
+        420
+      ],
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "dataSourceId": {
+          "__rl": true,
+          "value": "43d34631-c887-81f8-a3a7-000b6a6665cc",
+          "mode": "list",
+          "cachedResultName": "Contacts"
+        },
+        "returnAll": true,
+        "options": {},
+        "filterType": "manual",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "key": "Owner|title",
+              "condition": "equals",
+              "richTextValue": "={{ $json.owner }}"
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "60b6c843-795a-4306-bd12-c8d7e3b308cd",
+      "name": "Send reminder",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1480,
+        420
+      ],
+      "parameters": {
+        "sendTo": "={{ $json.property_email }}",
+        "subject": "Reminder: overdue onboarding tasks",
+        "emailType": "text",
+        "message": "=Hello,\n\nThese onboarding tasks are past their due date:\n\n{{ $('Group by owner').item.json.concatenated_line }}\n\nPlease set each task to Done in Notion when it is finished. If something is blocking you, let HR know.\n\nThank you\nHR team, Train Today",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "webhookId": "b310b6da-2e9e-4ff6-a902-9c603a21a695"
+    },
+    {
+      "id": "f7cd90b3-2138-4b49-8622-eb4ea02922e8",
+      "name": "Count per employee",
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        680
+      ],
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "count",
+              "field": "line"
+            },
+            {
+              "aggregation": "sum",
+              "field": "overdue"
+            }
+          ]
+        },
+        "fieldsToSplitBy": "employee",
+        "options": {}
+      }
+    },
+    {
+      "id": "54b88088-55ef-4f47-97ef-43bc3f628965",
+      "name": "Collect all employees",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        680
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "employees",
+        "options": {}
+      }
+    },
+    {
+      "id": "539b7167-cea1-4a53-bb0f-8deaed3749a6",
+      "name": "Find HR address",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 3,
+      "position": [
+        1240,
+        680
+      ],
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "dataSourceId": {
+          "__rl": true,
+          "value": "43d34631-c887-81f8-a3a7-000b6a6665cc",
+          "mode": "list",
+          "cachedResultName": "Contacts"
+        },
+        "returnAll": true,
+        "options": {},
+        "filterType": "manual",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "key": "Owner|title",
+              "condition": "equals",
+              "richTextValue": "HR"
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "0382c5c9-4966-4d95-ad00-0f2132ec4f93",
+      "name": "Send summary to HR",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1480,
+        680
+      ],
+      "parameters": {
+        "sendTo": "={{ $json.property_email }}",
+        "subject": "=Onboarding summary, {{ $today.toFormat('d MMM yyyy') }}",
+        "emailType": "text",
+        "message": "=Open onboarding tasks per employee:\n\n{{ $('Collect all employees').first().json.employees.map(e => '- ' + e.employee + ': ' + e.count_line + ' open, ' + e.sum_overdue + ' overdue').join('\\n') }}\n\nThe owners of overdue tasks received a reminder. An employee who isn't listed has no open tasks.\n\nDetails: Onboarding Tasks table in Notion.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "webhookId": "65b37a06-fffd-4aa8-9fce-9c22a57a2151"
+    },
+    {
+      "id": "8ba7a17e-2b97-46ca-8e7a-68dcf140347d",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        -80
+      ],
+      "parameters": {
+        "content": "## 1. First-day announcement\nPosts only texts that HR approved, on the first day. If n8n was off that day, it posts at the next run. The test channel stands in for #general.",
+        "height": 150,
+        "width": 1160,
+        "color": 5
+      }
+    },
+    {
+      "id": "26475104-3560-4c72-861a-c7747f8c21a1",
+      "name": "Note 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        740,
+        290
+      ],
+      "parameters": {
+        "content": "## 2. Reminders (human on the loop)\nOnly owners with overdue tasks get an email.",
+        "height": 110,
+        "width": 900,
+        "color": 5
+      }
+    },
+    {
+      "id": "5b5bb120-fd35-40f1-9f9b-6b0c889a9742",
+      "name": "Note 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        740,
+        860
+      ],
+      "parameters": {
+        "content": "## 3. Summary for HR\nShows what is still open, so HR can confirm the two completion checks (tasks 17 and 30).",
+        "height": 110,
+        "width": 900,
+        "color": 5
+      }
+    },
+    {
+      "id": "95d6ad84-b00d-48a0-bc5b-a7e310f9ad52",
+      "name": "Note 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        580
+      ],
+      "parameters": {
+        "content": "## No AI here\nThese steps must run the same way every day.\n\nn8n has to be running at 08:00.",
+        "height": 180,
+        "width": 260,
+        "color": 4
+      }
+    }
+  ],
+  "connections": {
+    "Every day at 08:00": {
+      "main": [
+        [
+          {
+            "node": "Find due announcements",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get open tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run a test now": {
+      "main": [
+        [
+          {
+            "node": "Find due announcements",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get open tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find due announcements": {
+      "main": [
+        [
+          {
+            "node": "Post announcement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post announcement": {
+      "main": [
+        [
+          {
+            "node": "Mark as posted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark as posted": {
+      "main": [
+        [
+          {
+            "node": "Find announcement task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find announcement task": {
+      "main": [
+        [
+          {
+            "node": "Mark announcement as done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get open tasks": {
+      "main": [
+        [
+          {
+            "node": "Write task lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write task lines": {
+      "main": [
+        [
+          {
+            "node": "Keep overdue tasks",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Count per employee",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep overdue tasks": {
+      "main": [
+        [
+          {
+            "node": "Group by owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group by owner": {
+      "main": [
+        [
+          {
+            "node": "Find owner address",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find owner address": {
+      "main": [
+        [
+          {
+            "node": "Send reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count per employee": {
+      "main": [
+        [
+          {
+            "node": "Collect all employees",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect all employees": {
+      "main": [
+        [
+          {
+            "node": "Find HR address",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find HR address": {
+      "main": [
+        [
+          {
+            "node": "Send summary to HR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin"
+  },
+  "pinData": {},
+  "active": false,
+  "tags": []
+}
